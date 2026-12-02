@@ -1,12 +1,19 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { KitchenDesign, KitchenLayoutShape } from '@/types/gallery';
 import { KitchenGalleryService } from '@/services/kitchenGalleryService';
-import { estimateIndiaKitchenCost, CostEstimateResult } from '@/utils/indiaCostEstimator';
+import {
+  estimateIndiaKitchenCost,
+  formatGalleryTitle,
+  resolveKitchenCardPricing,
+  KitchenTier,
+  CostEstimateResult,
+} from '@/utils/indiaCostEstimator';
+import GalleryBOQBreakdown, { GalleryBOQItem } from '@/components/gallery/GalleryBOQBreakdown';
 import { useUser } from '@/context/UserContext';
 
 const SHAPES: KitchenLayoutShape[] = ['L-Shape', 'U-Shape', 'Parallel', 'Straight', 'Island'];
@@ -18,32 +25,35 @@ export default function KitchenGalleryPage() {
   const [loading, setLoading] = useState(true);
   const [selectedShape, setSelectedShape] = useState<string>('All');
   const [activeModalDesign, setActiveModalDesign] = useState<KitchenDesign | null>(null);
-  const [modalLoading, setModalLoading] = useState(false);
-  const [loadingProgress, setLoadingProgress] = useState(15);
-  const [loadingStage, setLoadingStage] = useState('Connecting to design database...');
   const router = useRouter();
 
-  // Interactive Auto-Calculator State within Design Card/Modal (India Engine)
   const [calcLength, setCalcLength] = useState<number>(12);
   const [calcWidth, setCalcWidth] = useState<number>(10);
   const [calcSqft, setCalcSqft] = useState<number>(120);
-  const [calcTier, setCalcTier] = useState<'Economy' | 'Standard' | 'Premium' | 'Ultra Luxury'>('Standard');
+  const [calcTier, setCalcTier] = useState<KitchenTier>('Standard');
   const [calcResult, setCalcResult] = useState<CostEstimateResult | null>(null);
+
+  const recalcBudget = useCallback(
+    (l: number, w: number, sqft: number, tier: KitchenTier, shape?: KitchenLayoutShape) => {
+      setCalcResult(
+        estimateIndiaKitchenCost({
+          lengthFt: l,
+          widthFt: w,
+          areaSqFt: sqft,
+          layoutShape: shape || (activeModalDesign?.layout_shape as KitchenLayoutShape) || 'L-Shape',
+          qualityTier: tier,
+        })
+      );
+    },
+    [activeModalDesign]
+  );
 
   const handleLengthChange = (val: number) => {
     setCalcLength(val);
     const w = Number(calcWidth) || 0;
     const sqft = val > 0 && w > 0 ? val * w : calcSqft;
     if (val > 0 && w > 0) setCalcSqft(sqft);
-    if (activeModalDesign) {
-      setCalcResult(estimateIndiaKitchenCost({
-        lengthFt: val,
-        widthFt: w,
-        areaSqFt: sqft,
-        layoutShape: (activeModalDesign.layout_shape as KitchenLayoutShape) || 'L-Shape',
-        qualityTier: calcTier
-      }));
-    }
+    if (activeModalDesign) recalcBudget(val, w, sqft, calcTier);
   };
 
   const handleWidthChange = (val: number) => {
@@ -51,149 +61,88 @@ export default function KitchenGalleryPage() {
     const l = Number(calcLength) || 0;
     const sqft = val > 0 && l > 0 ? l * val : calcSqft;
     if (val > 0 && l > 0) setCalcSqft(sqft);
-    if (activeModalDesign) {
-      setCalcResult(estimateIndiaKitchenCost({
-        lengthFt: l,
-        widthFt: val,
-        areaSqFt: sqft,
-        layoutShape: (activeModalDesign.layout_shape as KitchenLayoutShape) || 'L-Shape',
-        qualityTier: calcTier
-      }));
-    }
+    if (activeModalDesign) recalcBudget(l, val, sqft, calcTier);
   };
 
   const handleSqftChange = (val: number) => {
     setCalcSqft(val);
-    if (activeModalDesign) {
-      setCalcResult(estimateIndiaKitchenCost({
-        lengthFt: calcLength,
-        widthFt: calcWidth,
-        areaSqFt: val,
-        layoutShape: (activeModalDesign.layout_shape as KitchenLayoutShape) || 'L-Shape',
-        qualityTier: calcTier
-      }));
-    }
+    if (activeModalDesign) recalcBudget(calcLength, calcWidth, val, calcTier);
   };
 
-  const handleTierChange = (val: 'Economy' | 'Standard' | 'Premium' | 'Ultra Luxury') => {
+  const handleTierChange = (val: KitchenTier) => {
     setCalcTier(val);
-    if (activeModalDesign) {
-      setCalcResult(estimateIndiaKitchenCost({
-        lengthFt: calcLength,
-        widthFt: calcWidth,
-        areaSqFt: calcSqft,
-        layoutShape: (activeModalDesign.layout_shape as KitchenLayoutShape) || 'L-Shape',
-        qualityTier: val
-      }));
-    }
-  };
-
-  const handleCalculateBudget = () => {
-    const l = Number(calcLength) || 0;
-    const w = Number(calcWidth) || 0;
-    const sqft = Number(calcSqft) || (l > 0 && w > 0 ? l * w : 120);
-    const res = estimateIndiaKitchenCost({
-      lengthFt: l,
-      widthFt: w,
-      areaSqFt: sqft,
-      layoutShape: (activeModalDesign?.layout_shape as KitchenLayoutShape) || 'L-Shape',
-      qualityTier: calcTier
-    });
-    setCalcResult(res);
+    if (activeModalDesign) recalcBudget(calcLength, calcWidth, calcSqft, val);
   };
 
   useEffect(() => {
-    // Smooth incremental progress counter while fetching data
-    const progressTimer = setInterval(() => {
-      setLoadingProgress((prev) => {
-        if (prev < 42) {
-          setLoadingStage('Connecting to modular design catalog...');
-          return prev + Math.floor(Math.random() * 8) + 5;
-        }
-        if (prev < 78) {
-          setLoadingStage('Loading modular specs & IS:710 materials...');
-          return prev + Math.floor(Math.random() * 6) + 3;
-        }
-        if (prev < 94) {
-          setLoadingStage('Optimizing 9:16 mobile previews...');
-          return prev + Math.floor(Math.random() * 3) + 1;
-        }
-        return prev;
-      });
-    }, 120);
-
     async function loadData() {
       setLoading(true);
       try {
         const data = await KitchenGalleryService.getDesigns('All', true);
-        setLoadingProgress(100);
-        setLoadingStage('Catalog ready!');
-        setTimeout(() => {
-          setDesigns(data);
-          setLoading(false);
-        }, 220);
+        setDesigns(data);
       } catch (err) {
         console.error('Failed to load kitchen gallery:', err);
-        setLoading(false);
       } finally {
-        clearInterval(progressTimer);
+        setLoading(false);
       }
     }
     loadData();
-
-    return () => clearInterval(progressTimer);
   }, []);
 
-  // Two-phase loading: fetch full detail when modal opens and initialize auto-calculator for this card
   const handleOpenModal = useCallback(async (design: KitchenDesign) => {
-    // Parse dimensions from this design card
-    const sqftMatch = design.dimensions?.match(/(\d+(?:\.\d+)?)\s*(?:sq\s*ft|sqft)/i);
-    const dimMatch = design.dimensions?.match(/(\d+(?:\.\d+)?)\s*(?:ft|'|feet)?\s*[×xX*]\s*(\d+(?:\.\d+)?)/i);
-    const l = dimMatch ? Math.round(Number(dimMatch[1])) : 12;
-    const w = dimMatch ? Math.round(Number(dimMatch[2])) : 10;
-    const s = sqftMatch ? Math.round(Number(sqftMatch[1])) : (l > 0 && w > 0 ? l * w : 120);
-    const tier = (design.quality_tier as any) || 'Standard';
-
-    setCalcLength(l);
-    setCalcWidth(w);
-    setCalcSqft(s);
-    setCalcTier(tier);
-    setCalcResult(estimateIndiaKitchenCost({
-      lengthFt: l,
-      widthFt: w,
-      areaSqFt: s,
-      layoutShape: (design.layout_shape as KitchenLayoutShape) || 'L-Shape',
-      qualityTier: tier
-    }));
-
-    // Show modal immediately with card data
+    const resolved = resolveKitchenCardPricing(design);
+    setCalcLength(resolved.lengthFt);
+    setCalcWidth(resolved.widthFt);
+    setCalcSqft(resolved.areaSqFt);
+    setCalcTier(resolved.tier);
+    setCalcResult(
+      estimateIndiaKitchenCost({
+        lengthFt: resolved.lengthFt,
+        widthFt: resolved.widthFt,
+        areaSqFt: resolved.areaSqFt,
+        layoutShape: (design.layout_shape as KitchenLayoutShape) || 'L-Shape',
+        qualityTier: resolved.tier,
+      })
+    );
     setActiveModalDesign(design);
-    // Fetch full detail in background (for fields not in card columns)
-    setModalLoading(true);
+
     try {
       const full = await KitchenGalleryService.getDesignById(design.id);
       if (full) setActiveModalDesign(full);
     } catch {
-      // Card data is sufficient as fallback
-    } finally {
-      setModalLoading(false);
+      // Fallback card data is complete enough for preview
     }
   }, []);
 
-  // Close modal on ESC key
   useEffect(() => {
+    if (!activeModalDesign) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setActiveModalDesign(null);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [activeModalDesign]);
 
-  const filteredDesigns = selectedShape === 'All'
-    ? designs
-    : designs.filter(d => d.layout_shape === selectedShape);
+  const filteredDesigns = useMemo(
+    () => (selectedShape === 'All' ? designs : designs.filter((d) => d.layout_shape === selectedShape)),
+    [designs, selectedShape]
+  );
 
-  // Navigate to India Modular Kitchen Calculator with customized specs (or Upgrade page if unpaid)
+  const boqItems: GalleryBOQItem[] = useMemo(() => {
+    const boq = calcResult?.kitchenBOQ;
+    if (!boq) return [];
+    return [
+      { label: 'Base Cabinets (BWP 710)', amount: boq.baseCabinets, icon: 'fa-box' },
+      { label: 'Overhead Wall Units', amount: boq.wallCabinets, icon: 'fa-border-all' },
+      { label: 'Storage Lofts', amount: boq.loftCabinets, icon: 'fa-layer-group' },
+      { label: 'Granite / Quartz Top', amount: boq.countertop, icon: 'fa-gem' },
+      { label: 'SS Baskets & Tandems', amount: boq.hardwareBaskets, icon: 'fa-sliders' },
+      { label: 'Backsplash Dado Tiles', amount: boq.dadoTiles, icon: 'fa-th' },
+      { label: 'Chimney & Hob Pack', amount: boq.chimneyHob, icon: 'fa-fire-burner' },
+      { label: 'Carpentry & Installation', amount: boq.labor, icon: 'fa-hammer' },
+    ];
+  }, [calcResult]);
+
   const handleOpenCalculator = (design: KitchenDesign) => {
     if (!isUserPaid) {
       router.push('/upgrade?calc=india-kitchen');
@@ -204,7 +153,7 @@ export default function KitchenGalleryPage() {
       calc: 'india-kitchen',
       area: String(calcSqft || '120'),
       shape: design.layout_shape || 'L-Shape',
-      title: design.title || '',
+      title: formatGalleryTitle(design.title),
       tier: calcTier,
     });
     if (calcLength) params.set('length', String(calcLength));
@@ -216,310 +165,313 @@ export default function KitchenGalleryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 py-10 px-4 sm:px-6 lg:px-8">
-      
-      {/* Structured Schema JSON-LD for Google SEO & Image Search */}
+    <div className="min-h-screen bg-slate-50/60 dark:bg-zinc-950 py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "CollectionPage",
-            "name": "Modular Kitchen Designs & Cost in India (2026)",
-            "description": "Explore 9:16 modular kitchen designs with layout shapes, dimensions, and approximate INR budgets in India.",
+            "name": "Modular Kitchen Designs & 2026 Turnkey Cost in India",
+            "description": "Explore 9:16 modular kitchen designs with layout shapes, dimensions, and realistic 2026 Indian turnkey budgets.",
             "url": "https://www.homedesignenglish.com/gallery/kitchen-designs",
             "inLanguage": "en-IN",
             "hasPart": filteredDesigns.slice(0, 10).map((item) => ({
               "@type": "ImageObject",
               "contentUrl": item.image_url,
-              "name": item.title,
-            }))
-          })
+              "name": formatGalleryTitle(item.title),
+            })),
+          }),
         }}
       />
 
-      <div className="max-w-7xl mx-auto space-y-8">
-        
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-zinc-400">
-          <Link href="/" className="hover:text-primary transition-colors">Home</Link>
-          <span>/</span>
-          <span className="text-gray-400">Inspiration Gallery</span>
-          <span>/</span>
-          <span className="text-primary font-bold">Modular Kitchen Designs</span>
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Top Navigation Bar + Gallery Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-zinc-400">
+            <Link href="/" className="hover:text-primary transition-colors">Home</Link>
+            <span>/</span>
+            <span className="text-slate-400">Inspiration Gallery</span>
+            <span>/</span>
+            <span className="text-slate-900 dark:text-zinc-100 font-semibold">Modular Kitchens</span>
+          </nav>
+
+          <nav aria-label="Switch inspiration gallery" className="inline-flex p-1 bg-slate-200/70 dark:bg-zinc-800 rounded-xl">
+            <Link
+              href="/gallery/kitchen-designs"
+              aria-current="page"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-zinc-900 text-[#0f2042] dark:text-[#c5a059] shadow-2xs no-underline flex items-center gap-1.5"
+            >
+              <i className="fas fa-kitchen-set text-emerald-600 text-[11px]"></i>
+              <span>Kitchen Designs</span>
+            </Link>
+            <Link
+              href="/gallery/bathroom-designs"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white no-underline flex items-center gap-1.5 transition-colors"
+            >
+              <i className="fas fa-bath text-blue-600 text-[11px]"></i>
+              <span>Bathroom Designs</span>
+            </Link>
+          </nav>
         </div>
 
-        {/* Hero Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
-            <i className="fas fa-kitchen-set"></i>
-            <span>Indian Modular Kitchen Portfolio &bull; Design Showcase</span>
+        {/* Focused Hero Header */}
+        <header className="text-center max-w-3xl mx-auto space-y-2.5 pt-1">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-800 dark:text-amber-300 text-[11px] font-bold uppercase tracking-wider">
+            <span>🇮🇳</span>
+            <span>2026 Indian Standard Turnkey Rates</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black text-secondary dark:text-zinc-100 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-secondary dark:text-zinc-100 tracking-tight">
             Modular Kitchen Designs &amp; Cost
           </h1>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-zinc-400 leading-relaxed">
-            Discover modern modular kitchen design ideas curated for Indian flats and homes. Each concept includes layout shapes, room dimensions, material finishes, and approximate INR modular costs.
+          <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400 leading-relaxed">
+            Browse real Indian kitchen layouts with realistic turnkey estimates covering IS:710 BWP marine ply cabinets, countertops, tandem hardware, chimney/hob, and carpentry installation.
           </p>
+        </header>
+
+        {/* What Turnkey Pricing Includes Strip */}
+        <div className="max-w-4xl mx-auto bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] sm:text-xs text-slate-600 dark:text-zinc-300 shadow-2xs">
+          <span className="font-bold text-slate-800 dark:text-zinc-100">Turnkey Quote Includes:</span>
+          <span className="flex items-center gap-1.5"><i className="fas fa-check text-emerald-500 text-[10px]"></i>IS:710 Marine Ply Carcass</span>
+          <span className="flex items-center gap-1.5"><i className="fas fa-check text-emerald-500 text-[10px]"></i>Granite / Quartz Counter</span>
+          <span className="flex items-center gap-1.5"><i className="fas fa-check text-emerald-500 text-[10px]"></i>SS Baskets &amp; Soft-Close</span>
+          <span className="flex items-center gap-1.5"><i className="fas fa-check text-emerald-500 text-[10px]"></i>Dado, Chimney/Hob &amp; Install</span>
         </div>
 
-        {/* Layout Shape Filter Pills */}
-        <div className="flex items-center justify-center flex-wrap gap-2 pt-2">
-          {['All', ...SHAPES].map((shape) => (
-            <button
-              key={shape}
-              onClick={() => setSelectedShape(shape)}
-              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                selectedShape === shape
-                  ? 'bg-primary text-white dark:text-zinc-950 shadow-md scale-105'
-                  : 'bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-gray-700 dark:text-zinc-300 hover:border-primary'
-              }`}
-            >
-              {shape}
-            </button>
-          ))}
+        {/* Layout Shape Filters + Result Count */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+          <div className="flex items-center justify-center flex-wrap gap-2">
+            {['All', ...SHAPES].map((shape) => (
+              <button
+                key={shape}
+                type="button"
+                onClick={() => setSelectedShape(shape)}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  selectedShape === shape
+                    ? 'bg-[#0f2042] text-white shadow-sm'
+                    : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:border-slate-400'
+                }`}
+              >
+                {shape}
+              </button>
+            ))}
+          </div>
+          {!loading && (
+            <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 shrink-0">
+              Showing <strong className="text-slate-900 dark:text-zinc-100">{filteredDesigns.length}</strong> curated layouts
+            </span>
+          )}
         </div>
 
-        {/* Designs Grid (Mobile First 9:16 Aspect Ratio) */}
+        {/* Clean Immediate Skeleton Grid (No Artificial Progress Delay) */}
         {loading ? (
-          <div className="space-y-8 py-4">
-            {/* Dynamic Progress Card */}
-            <div className="max-w-md mx-auto p-5 bg-white dark:bg-zinc-900 rounded-3xl border border-gray-200 dark:border-zinc-800 shadow-lg text-center space-y-3.5">
-              <div className="flex items-center justify-between text-xs font-bold px-1">
-                <span className="text-gray-700 dark:text-zinc-300 flex items-center gap-2">
-                  <i className="fas fa-spinner fa-spin text-primary"></i>
-                  <span>{loadingStage}</span>
-                </span>
-                <span className="text-primary font-mono text-sm font-black">{loadingProgress}%</span>
-              </div>
-
-              {/* Smooth Progress Bar Track */}
-              <div className="w-full bg-gray-100 dark:bg-zinc-800 rounded-full h-3 overflow-hidden p-0.5 border border-gray-100 dark:border-zinc-700">
-                <div 
-                  className="bg-gradient-to-r from-[#c5a059] to-[#e4c278] h-full rounded-full transition-all duration-200 ease-out shadow-xs"
-                  style={{ width: `${loadingProgress}%` }}
-                ></div>
-              </div>
-              <p className="text-[11px] text-gray-400 dark:text-zinc-500 font-medium">
-                Fetching HD 9:16 modular layouts &amp; live Indian rates...
-              </p>
-            </div>
-
-            {/* Skeleton Grid (9:16 cards shimmer placeholders) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {[1, 2, 3, 4].map((n) => (
-                <div 
-                  key={n} 
-                  className="bg-white dark:bg-zinc-900 rounded-2xl overflow-hidden border border-gray-100 dark:border-zinc-800 shadow-sm animate-pulse flex flex-col"
-                >
-                  <div className="relative aspect-[9/16] w-full bg-gray-100 dark:bg-zinc-800/80 flex flex-col items-center justify-center p-4">
-                    <i className="fas fa-kitchen-set text-3xl text-gray-300 dark:text-zinc-700 mb-2"></i>
-                    <span className="text-[11px] text-gray-400 dark:text-zinc-600 font-medium">Loading layout...</span>
-                  </div>
-                  <div className="p-4 space-y-2.5">
-                    <div className="h-4 bg-gray-200 dark:bg-zinc-800 rounded-md w-3/4"></div>
-                    <div className="h-3 bg-gray-100 dark:bg-zinc-800/60 rounded-md w-1/2"></div>
-                    <div className="pt-2 border-t border-gray-100 dark:border-zinc-800 flex justify-between">
-                      <div className="h-3 bg-gray-100 dark:bg-zinc-800/60 rounded-md w-1/3"></div>
-                      <div className="h-3 bg-primary/20 rounded-md w-1/4"></div>
-                    </div>
-                  </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" aria-busy="true">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+              <div
+                key={n}
+                className="bg-white dark:bg-zinc-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-zinc-800 shadow-xs animate-pulse flex flex-col"
+              >
+                <div className="aspect-[9/16] w-full bg-slate-200/80 dark:bg-zinc-800" />
+                <div className="p-4 space-y-2.5">
+                  <div className="h-4 bg-slate-200 dark:bg-zinc-800 rounded w-3/4" />
+                  <div className="h-3 bg-slate-100 dark:bg-zinc-800/60 rounded w-1/2" />
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         ) : filteredDesigns.length === 0 ? (
-          <div className="py-16 text-center text-gray-500 bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 p-8">
-            <i className="fas fa-kitchen-set text-3xl text-gray-300 mb-2"></i>
+          <div className="py-16 text-center text-slate-500 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 p-8">
+            <i className="fas fa-kitchen-set text-3xl text-slate-300 mb-2"></i>
             <p className="text-sm font-semibold">No kitchen designs found for this layout.</p>
             <button
+              type="button"
               onClick={() => setSelectedShape('All')}
-              className="mt-4 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold"
+              className="mt-4 px-4 py-2 rounded-xl bg-[#0f2042] text-white text-xs font-bold cursor-pointer"
             >
               View All Kitchens
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredDesigns.map((design) => (
-              <div
-                key={design.id}
-                onClick={() => handleOpenModal(design)}
-                className="group relative bg-white dark:bg-zinc-900 rounded-2xl overflow-hidden border border-gray-100 dark:border-zinc-800 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col"
-              >
-                {/* 9:16 Aspect Ratio Image Container */}
-                <div className="relative aspect-[9/16] w-full overflow-hidden bg-gray-100 dark:bg-zinc-800">
-                  <Image
-                    src={design.image_url}
-                    alt={design.alt_text || design.title}
-                    width={720}
-                    height={1280}
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  
-                  {/* Top Badges */}
-                  <div className="absolute top-3 left-3 right-3 flex justify-between items-center z-10 pointer-events-none">
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/90 dark:bg-zinc-900/90 text-gray-800 dark:text-zinc-200 backdrop-blur-md shadow-xs border border-white/20">
-                      {design.layout_shape}
-                    </span>
-                    {design.is_featured && (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500 text-white shadow-xs uppercase tracking-wider">
-                        Featured
-                      </span>
-                    )}
-                  </div>
+            {filteredDesigns.map((design) => {
+              const pricing = resolveKitchenCardPricing(design);
+              const cleanTitle = formatGalleryTitle(design.title);
 
-                  {/* Bottom Gradient Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"></div>
+              return (
+                <article
+                  key={design.id}
+                  className="group bg-white dark:bg-zinc-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-zinc-800 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleOpenModal(design)}
+                    className="text-left flex-1 flex flex-col w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-[#c5a059]"
+                  >
+                    {/* 9:16 Aspect Ratio Media Container */}
+                    <div className="relative aspect-[9/16] w-full overflow-hidden bg-slate-100 dark:bg-zinc-800">
+                      <Image
+                        src={design.image_url}
+                        alt={design.alt_text || cleanTitle}
+                        width={720}
+                        height={1280}
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
 
-                  {/* On-Image Budget Pill */}
-                  <div className="absolute bottom-3 left-3 right-3 z-10 pointer-events-none">
-                    <p className="text-[11px] font-semibold text-emerald-400">Approx. Modular Cost</p>
-                    <p className="text-lg font-black text-white leading-tight drop-shadow-sm">
-                      {design.formatted_budget}
-                    </p>
-                    <p className="text-[10px] text-gray-300 font-medium mt-0.5">
-                      {design.dimensions}
-                    </p>
-                  </div>
-                </div>
+                      {/* Top Badges */}
+                      <div className="absolute top-3 left-3 right-3 flex justify-between items-center gap-1.5 z-10 pointer-events-none">
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/95 dark:bg-zinc-900/95 text-slate-800 dark:text-zinc-200 backdrop-blur-md shadow-xs">
+                          {design.layout_shape}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-950/75 text-amber-300 backdrop-blur-md">
+                          {pricing.tier}
+                        </span>
+                      </div>
 
-                {/* Card Details Footer */}
-                <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                  <div>
-                    <h3 className="font-bold text-sm text-gray-900 dark:text-zinc-100 group-hover:text-primary transition-colors line-clamp-1">
-                      {design.title}
-                    </h3>
-                    <p className="text-xs text-gray-500 dark:text-zinc-400 mt-1 line-clamp-1">
-                      {design.cabinet_finish} &bull; {design.countertop_material}
-                    </p>
-                  </div>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
 
-                  <div className="flex items-center justify-between text-xs pt-2 border-t border-gray-100 dark:border-zinc-800">
-                    <span className="text-[11px] text-gray-400 font-medium">
-                      {design.layout_shape} Kitchen
-                    </span>
-                    <span className="text-primary font-bold text-xs flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                      <span>⚡ Auto-Calculate</span>
-                      <i className="fas fa-arrow-right text-[10px]"></i>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
+                      {/* Clean On-Image Pricing Overlay */}
+                      <div className="absolute bottom-3 left-3 right-3 z-10 pointer-events-none space-y-0.5">
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
+                          <span className="text-emerald-300 uppercase tracking-wider">Turnkey Estimate</span>
+                          <span className="text-slate-200 font-mono">{pricing.ratePerUnit}</span>
+                        </div>
+                        <p className="text-lg font-extrabold text-white leading-tight drop-shadow-xs">
+                          {pricing.formattedBudget}
+                        </p>
+                        <p className="text-[11px] text-slate-300 font-medium">
+                          {design.dimensions}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Semantic Card Footer Content */}
+                    <div className="p-4 flex-1 flex flex-col justify-between space-y-3 w-full">
+                      <div>
+                        <h2 className="font-bold text-sm text-slate-900 dark:text-zinc-100 group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                          {cleanTitle}
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 line-clamp-1">
+                          {design.cabinet_finish} &bull; {design.countertop_material}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-100 dark:border-zinc-800 w-full">
+                        <span className="text-[11px] text-slate-400 font-medium">
+                          {design.layout_shape} Layout
+                        </span>
+                        <span className="text-[#b38936] dark:text-[#c5a059] font-bold text-xs flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                          <span>Inspect &amp; Calculate</span>
+                          <i className="fas fa-arrow-right text-[10px]"></i>
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                </article>
+              );
+            })}
           </div>
         )}
 
         {/* Gallery Level Disclaimer */}
-        <div className="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-zinc-900 border border-gray-200/60 dark:border-zinc-800 text-[11px] text-gray-500 dark:text-zinc-400 leading-relaxed flex items-start gap-2.5 max-w-4xl mx-auto">
-          <i className="fas fa-info-circle text-gray-400 dark:text-zinc-500 mt-0.5 shrink-0 text-xs"></i>
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed flex items-start gap-2.5 max-w-4xl mx-auto">
+          <i className="fas fa-info-circle text-slate-400 mt-0.5 shrink-0 text-xs"></i>
           <span>
-            <strong className="font-semibold text-gray-600 dark:text-zinc-300">Disclaimer:</strong> Cost and estimation are given approximate only. Actual cost might increase as per the site measurements, current market price on materials and labour charges. In images, few elements were added to enhance the interior design presentation; those are not part of the standard estimation.
+            <strong className="font-semibold text-slate-700 dark:text-zinc-300">Estimate Basis:</strong> Turnkey budgets reflect 2026 Indian Tier-1/2 city carpentry rates (IS:710 Marine Ply/HDHMR, hardware baskets, countertop, dado tiles, basic chimney/hob &amp; installation). Loose decor/refrigerators shown in renders are excluded.
           </span>
         </div>
-
       </div>
 
-      {/* Interactive Detail Modal (Lightbox View) */}
+      {/* Interactive Detail & BOQ Modal */}
       {activeModalDesign && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fadeIn"
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="kitchen-modal-title"
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fadeIn"
           onClick={() => setActiveModalDesign(null)}
         >
-          <div 
-            className="relative bg-white dark:bg-zinc-900 rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl border border-gray-100 dark:border-zinc-800 my-auto grid grid-cols-1 md:grid-cols-12"
+          <div
+            className="relative bg-white dark:bg-zinc-900 rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl border border-slate-200/80 dark:border-zinc-800 my-auto grid grid-cols-1 md:grid-cols-12"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Image (9:16 preview) */}
-            <div className="md:col-span-5 bg-zinc-950 relative aspect-[9/16] md:aspect-auto md:min-h-[500px]">
+            {/* Left Image Column */}
+            <div className="md:col-span-5 bg-zinc-950 relative aspect-[9/16] md:aspect-auto md:min-h-[540px]">
               <Image
                 src={activeModalDesign.image_url}
-                alt={activeModalDesign.alt_text}
+                alt={activeModalDesign.alt_text || formatGalleryTitle(activeModalDesign.title)}
                 width={720}
                 height={1280}
                 priority
                 className="w-full h-full object-cover"
               />
-              <span className="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-black bg-black/70 text-white backdrop-blur-md">
+              <span className="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-bold bg-black/75 text-white backdrop-blur-md">
                 {activeModalDesign.layout_shape}
               </span>
             </div>
 
-            {/* Modal Specs & CTA */}
-            <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6 overflow-y-auto max-h-[85vh]">
+            {/* Right Interactive Calculator & Breakdown */}
+            <div className="md:col-span-7 p-5 sm:p-7 flex flex-col justify-between space-y-5 overflow-y-auto max-h-[85vh]">
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
-                      🇮🇳 India Modular Kitchen Design
+                      🇮🇳 2026 Indian Turnkey Kitchen Estimate
                     </span>
-                    <h2 className="text-xl sm:text-2xl font-black text-secondary dark:text-zinc-100 mt-1">
-                      {activeModalDesign.title}
+                    <h2 id="kitchen-modal-title" className="text-lg sm:text-2xl font-extrabold text-secondary dark:text-zinc-100 mt-1">
+                      {formatGalleryTitle(activeModalDesign.title)}
                     </h2>
                   </div>
                   <button
+                    type="button"
+                    aria-label="Close design details"
                     onClick={() => setActiveModalDesign(null)}
-                    className="p-2 rounded-full bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 text-gray-500 font-bold"
+                    className="w-9 h-9 rounded-full bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 text-slate-600 dark:text-zinc-300 flex items-center justify-center shrink-0 cursor-pointer"
                   >
-                    <i className="fas fa-times text-sm"></i>
+                    ✕
                   </button>
                 </div>
 
-                {/* ⚡ Auto-Calculate Budget from Sq.Ft (India Engine) */}
-                <div className="p-4 sm:p-5 rounded-3xl bg-[#fffcf5] dark:bg-amber-950/20 border border-[#fde68a] dark:border-amber-900/40 shadow-xs space-y-4">
-                  <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-amber-200/50 dark:border-amber-900/30">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 flex items-center justify-center text-xs shrink-0">
-                        <i className="fas fa-calculator"></i>
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="font-bold text-slate-900 dark:text-zinc-100 text-xs flex items-center gap-1.5">
-                          <span className="text-amber-500">⚡</span>
-                          <span>Auto-Calculate Budget from Sq.Ft</span>
-                        </h3>
-                        <p className="text-gray-500 dark:text-zinc-400 text-[10px] leading-tight">
-                          Enter dimensions to auto-populate pricing.
-                        </p>
-                      </div>
+                {/* Live Interactive Dimension & Tier Estimator */}
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#fffcf5] dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 space-y-3.5">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-amber-200/60 dark:border-amber-900/30">
+                    <div>
+                      <h3 className="font-bold text-slate-900 dark:text-zinc-100 text-xs flex items-center gap-1.5">
+                        <i className="fas fa-bolt text-amber-500"></i>
+                        <span>Customize Room Dimensions &amp; Spec Tier</span>
+                      </h3>
+                      <p className="text-slate-500 dark:text-zinc-400 text-[10px]">
+                        Updates turnkey estimate &amp; itemized split instantaneously.
+                      </p>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={handleCalculateBudget}
-                      className="px-3 py-1.5 rounded-lg bg-[#c5a059] hover:bg-[#b38e47] text-white font-bold text-[11px] shadow-xs transition flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
-                    >
-                      <i className="fas fa-bolt text-[10px]"></i>
-                      Calculate
-                    </button>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2.5">
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-600 dark:text-zinc-400 mb-1">Length (ft)</label>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Length (ft)</label>
                       <input
                         type="number"
                         min="4"
                         max="60"
                         value={calcLength}
                         onChange={(e) => handleLengthChange(Number(e.target.value))}
-                        className="w-full p-2 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold text-gray-900 dark:text-white"
+                        className="w-full p-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-600 dark:text-zinc-400 mb-1">Width (ft)</label>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Width (ft)</label>
                       <input
                         type="number"
                         min="4"
                         max="40"
                         value={calcWidth}
                         onChange={(e) => handleWidthChange(Number(e.target.value))}
-                        className="w-full p-2 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold text-gray-900 dark:text-white"
+                        className="w-full p-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-600 dark:text-zinc-400 mb-1">Area (sq ft)</label>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Area (sq ft)</label>
                       <input
                         type="number"
                         min="20"
@@ -530,128 +482,114 @@ export default function KitchenGalleryPage() {
                       />
                     </div>
                   </div>
+
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-600 dark:text-zinc-400 mb-1">Quality Tier</label>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Material Specification Tier</label>
                     <select
                       value={calcTier}
-                      onChange={(e) => handleTierChange(e.target.value as any)}
-                      className="w-full p-2 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold text-gray-900 dark:text-white"
+                      onChange={(e) => handleTierChange(e.target.value as KitchenTier)}
+                      className="w-full p-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs sm:text-sm font-bold text-slate-900 dark:text-white"
                     >
-                      <option value="Economy">Economy — MDF / Particle Board</option>
-                      <option value="Standard">Standard — Marine Ply / MR Plywood</option>
-                      <option value="Premium">Premium — BWP Marine Ply + Acrylic</option>
-                      <option value="Ultra Luxury">Ultra Luxury — PU Lacquered / Glass</option>
+                      <option value="Economy">Economy — HDHMR / MR Ply + 1mm Laminate</option>
+                      <option value="Standard">Standard — BWP 710 Marine Ply + Granite + Tandems</option>
+                      <option value="Premium">Premium — BWP 710 + Acrylic + Engineered Quartz</option>
+                      <option value="Ultra Luxury">Ultra Luxury — PU Lacquer / Glass + Nano White</option>
                     </select>
                   </div>
 
-                  {/* Approximate Total Budget Result Box */}
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2 shadow-xs">
-                    <div className="min-w-0">
-                      <span className="text-[11px] font-bold text-amber-800 dark:text-amber-400 block">
-                        Approximate Total Budget
+                  {/* Estimated Total Box */}
+                  <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[11px] font-bold text-amber-900 dark:text-amber-300 block">
+                        Estimated Turnkey Budget ({calcTier})
                       </span>
-                      <span className="text-base sm:text-lg font-black text-amber-900 dark:text-amber-300 font-mono whitespace-nowrap">
-                        {calcResult?.formattedBudget || activeModalDesign.formatted_budget}
+                      <span className="text-lg sm:text-xl font-black text-amber-950 dark:text-amber-200 font-mono">
+                        {calcResult?.formattedBudget}
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-gray-500 dark:text-zinc-400 shrink-0 whitespace-nowrap">
-                      {calcResult?.ratePerUnit || activeModalDesign.rate_per_unit || '₹2,200 / sq ft'}
+                    <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 bg-white/80 dark:bg-zinc-900/80 px-2.5 py-1 rounded-lg shrink-0 font-mono">
+                      {calcResult?.ratePerUnit}
                     </span>
                   </div>
+
+                  {/* Live Itemized Turnkey BOQ Split */}
+                  <GalleryBOQBreakdown
+                    title={`Itemized Turnkey Split (~₹${calcResult?.kitchenBOQ?.totalCost.toLocaleString('en-IN')})`}
+                    items={boqItems}
+                  />
                 </div>
 
-                {/* Key Specifications Grid */}
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 rounded-xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-800">
-                    <span className="text-gray-400 block font-semibold">Layout Shape</span>
-                    <span className="font-bold text-gray-800 dark:text-zinc-200 text-sm">{activeModalDesign.layout_shape}</span>
+                {/* Design Specs Grid */}
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800">
+                    <span className="text-slate-400 block font-medium">Layout Shape</span>
+                    <span className="font-bold text-slate-800 dark:text-zinc-200">{activeModalDesign.layout_shape}</span>
                   </div>
-
-                  <div className="p-3 rounded-xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-800">
-                    <span className="text-gray-400 block font-semibold">Dimensions</span>
-                    <span className="font-bold text-gray-800 dark:text-zinc-200 text-sm">{activeModalDesign.dimensions}</span>
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800">
+                    <span className="text-slate-400 block font-medium">Dimensions</span>
+                    <span className="font-bold text-slate-800 dark:text-zinc-200">{activeModalDesign.dimensions}</span>
                   </div>
-
-                  <div className="p-3 rounded-xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-800">
-                    <span className="text-gray-400 block font-semibold">Cabinet Finish</span>
-                    <span className="font-bold text-gray-800 dark:text-zinc-200">{activeModalDesign.cabinet_finish}</span>
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800">
+                    <span className="text-slate-400 block font-medium">Cabinet Finish</span>
+                    <span className="font-bold text-slate-800 dark:text-zinc-200">{activeModalDesign.cabinet_finish}</span>
                   </div>
-
-                  <div className="p-3 rounded-xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-100 dark:border-zinc-800">
-                    <span className="text-gray-400 block font-semibold">Countertop</span>
-                    <span className="font-bold text-gray-800 dark:text-zinc-200">{activeModalDesign.countertop_material}</span>
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800">
+                    <span className="text-slate-400 block font-medium">Countertop</span>
+                    <span className="font-bold text-slate-800 dark:text-zinc-200">{activeModalDesign.countertop_material}</span>
                   </div>
                 </div>
 
-                {/* Features Tags */}
                 {activeModalDesign.features && activeModalDesign.features.length > 0 && (
                   <div>
-                    <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-2">
-                      Included Accessories &amp; Features:
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
+                      Included Accessories &amp; Highlights:
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {activeModalDesign.features.map((feat, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300"
+                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300"
                         >
-                          <i className="fas fa-check text-primary text-[10px] mr-1.5"></i>
+                          <i className="fas fa-check text-emerald-500 text-[10px] mr-1.5"></i>
                           {feat}
                         </span>
                       ))}
                     </div>
                   </div>
                 )}
-
-                {/* Small Gray Disclaimer */}
-                <div className="p-3 rounded-xl bg-gray-50 dark:bg-zinc-800/40 border border-gray-200/60 dark:border-zinc-800/80 text-[11px] text-gray-500 dark:text-zinc-400 leading-relaxed flex items-start gap-2">
-                  <i className="fas fa-info-circle text-gray-400 dark:text-zinc-500 mt-0.5 shrink-0 text-xs"></i>
-                  <span>
-                    <strong className="font-semibold text-gray-600 dark:text-zinc-300">Disclaimer:</strong> Cost and estimation are given approximate only. Actual cost might increase as per the site measurements, current market price on materials and labour charges. In images, few elements were added to enhance the interior design presentation; those are not part of the standard estimation.
-                  </span>
-                </div>
               </div>
 
-              {/* Conversion Actions */}
-              <div className="pt-4 border-t border-gray-200 dark:border-zinc-800 space-y-2.5">
+              {/* Pro Calculator Deep Link CTA */}
+              <div className="pt-4 border-t border-slate-200 dark:border-zinc-800 space-y-2">
                 <button
+                  type="button"
                   onClick={() => handleOpenCalculator(activeModalDesign)}
-                  className={`w-full py-4 rounded-xl font-bold text-sm shadow-xl flex items-center justify-center gap-2 transition-all transform hover:-translate-y-0.5 cursor-pointer ${
-                    isUserPaid
-                      ? "bg-primary hover:bg-primary-hover text-white dark:text-zinc-950"
-                      : "bg-[#c5a059] hover:bg-[#b38e47] text-white"
-                  }`}
+                  className="w-full py-3.5 rounded-xl font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all bg-[#c5a059] hover:bg-[#b38e47] text-white cursor-pointer"
                 >
                   {isUserPaid ? (
                     <>
                       <i className="fas fa-calculator"></i>
-                      <span>Customize in India Kitchen Calculator</span>
+                      <span>Customize Full BOQ in Kitchen Calculator</span>
                       <i className="fas fa-arrow-right text-xs"></i>
                     </>
                   ) : (
                     <>
-                      <i className="fas fa-crown text-amber-200"></i>
-                      <span>Unlock Detailed Calculator in HDE Pro</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/25 text-white font-black tracking-wider flex items-center gap-1">
-                        <i className="fas fa-lock text-[8px]"></i>
-                        <span>PRO</span>
-                      </span>
-                      <i className="fas fa-arrow-right text-xs ml-1"></i>
+                      <i className="fas fa-crown text-amber-100"></i>
+                      <span>Unlock Detailed BOQ &amp; PDF Export in HDE Pro</span>
+                      <i className="fas fa-arrow-right text-xs"></i>
                     </>
                   )}
                 </button>
-                <p className="text-[11px] text-center text-gray-400">
+                <p className="text-[11px] text-center text-slate-400">
                   {isUserPaid
-                    ? "Open India Interior Calculator to calculate based on your exact city rates and dimensions."
-                    : "Pro members unlock room-by-room hardware takeoff, IS:710 Marine ply schedules, and contractor PDF exports."}
+                    ? "Opens India Modular Kitchen Calculator pre-filled with these dimensions and finishes."
+                    : "Pro members unlock running-feet hardware schedules, IS:710 carcass splits & contractor PDFs."}
                 </p>
               </div>
-
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }

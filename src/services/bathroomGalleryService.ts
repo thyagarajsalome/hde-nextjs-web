@@ -4,7 +4,7 @@ import { BathroomDesign, CreateBathroomDesignInput, BathroomLayoutType } from '@
 
 // ── Column sets for bandwidth optimization ──────────────────────────────────
 // Card grid: only the fields needed for the gallery card view
-const CARD_COLUMNS = 'id,title,slug,image_url,alt_text,layout_type,dimensions,tile_concept,partition_type,formatted_budget,is_featured,is_active,display_order';
+const CARD_COLUMNS = 'id,title,slug,image_url,alt_text,layout_type,dimensions,tile_concept,partition_type,vanity_type,fittings_brand,min_cost,max_cost,rate_per_unit,formatted_budget,is_featured,is_active,display_order';
 
 // Full detail: all columns (used for modal view and admin)
 const FULL_COLUMNS = '*';

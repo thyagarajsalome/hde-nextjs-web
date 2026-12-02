@@ -56,6 +56,9 @@ export interface CostEstimateResult {
   bathroomBOQ?: IndianBathroomBOQ;
 }
 
+export type KitchenTier = 'Economy' | 'Standard' | 'Premium' | 'Ultra Luxury';
+export type BathroomTier = 'Standard' | 'Premium' | 'Luxury';
+
 /**
  * Format Indian Lakhs / Thousands currency string
  */
@@ -72,13 +75,107 @@ export function formatIndianBudget(min?: number | null, max?: number | null): st
   return `${format(min)} - ${format(max)}`;
 }
 
+/** Parse room length, width, and total sq ft from a design's dimensions label. */
+export function parseRoomDimensions(
+  dimensionsStr?: string,
+  defaults: { l: number; w: number } = { l: 12, w: 10 }
+): { lengthFt: number; widthFt: number; areaSqFt: number } {
+  const sqftMatch = dimensionsStr?.match(/(\d+(?:\.\d+)?)\s*(?:sq\s*ft|sqft)/i);
+  const dimMatch = dimensionsStr?.match(
+    /(\d+(?:\.\d+)?)\s*(?:ft|'|feet)?\s*[×xX*]\s*(\d+(?:\.\d+)?)/i
+  );
+  const lengthFt = dimMatch ? Math.max(3, Math.round(Number(dimMatch[1]))) : defaults.l;
+  const widthFt = dimMatch ? Math.max(3, Math.round(Number(dimMatch[2]))) : defaults.w;
+  const areaSqFt = sqftMatch
+    ? Math.max(12, Math.round(Number(sqftMatch[1])))
+    : lengthFt * widthFt;
+  return { lengthFt, widthFt, areaSqFt };
+}
+
+/** Clean raw uploaded filenames or typos in gallery design titles for UI display. */
+export function formatGalleryTitle(rawTitle?: string): string {
+  if (!rawTitle) return '';
+  let clean = rawTitle
+    .replace(/_+\d+x\d+$/i, '')
+    .replace(/\bStright\b/gi, 'Straight')
+    .trim();
+
+  if (clean.includes('-') && !clean.includes(' ')) {
+    clean = clean
+      .split('-')
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  }
+  return clean;
+}
+
+/** Infer matching Indian kitchen quality tier from card rate or finish specs. */
+export function inferKitchenQualityTier(design: {
+  quality_tier?: string;
+  rate_per_unit?: string;
+  cabinet_finish?: string;
+  countertop_material?: string;
+  layout_shape?: string;
+}): KitchenTier {
+  const validTiers: KitchenTier[] = ['Economy', 'Standard', 'Premium', 'Ultra Luxury'];
+  if (design.quality_tier && validTiers.includes(design.quality_tier as KitchenTier)) {
+    return design.quality_tier as KitchenTier;
+  }
+
+  const rateNum = Number((design.rate_per_unit || '').replace(/[^0-9]/g, '')) || 0;
+  const specsText = `${design.cabinet_finish || ''} ${design.countertop_material || ''}`.toLowerCase();
+
+  if (rateNum >= 4800 || specsText.includes('nano white') || specsText.includes('pu') || specsText.includes('lacquer') || specsText.includes('calacatta')) {
+    return 'Ultra Luxury';
+  }
+  if (rateNum >= 3300 || specsText.includes('acrylic') || specsText.includes('quartz') || design.layout_shape === 'Island') {
+    return 'Premium';
+  }
+  if (rateNum > 0 && rateNum < 2100 && specsText.includes('mdf')) {
+    return 'Economy';
+  }
+  return 'Standard';
+}
+
+/** Infer matching Indian bathroom quality tier from card rate or fitting brands. */
+export function inferBathroomQualityTier(design: {
+  quality_tier?: string;
+  rate_per_unit?: string;
+  fittings_brand?: string;
+  tile_concept?: string;
+  layout_type?: string;
+}): BathroomTier {
+  const validTiers: BathroomTier[] = ['Standard', 'Premium', 'Luxury'];
+  if (design.quality_tier && validTiers.includes(design.quality_tier as BathroomTier)) {
+    return design.quality_tier as BathroomTier;
+  }
+
+  const rateNum = Number((design.rate_per_unit || '').replace(/[^0-9]/g, '')) || 0;
+  const specsText = `${design.fittings_brand || ''} ${design.tile_concept || ''}`.toLowerCase();
+
+  if (rateNum >= 4800 || specsText.includes('grohe') || specsText.includes('hansgrohe') || specsText.includes('statuario') || specsText.includes('calacatta') || design.layout_type === 'Luxury Suite') {
+    return 'Luxury';
+  }
+  if (rateNum >= 3100 || specsText.includes('kohler') || specsText.includes('artize') || specsText.includes('porcelain') || design.layout_type === 'Master Bathroom') {
+    return 'Premium';
+  }
+  return 'Standard';
+}
+
 /**
- * Estimate Modular Kitchen Cost in India based on Indian standard methods, IS:710 materials, and layouts
+ * Estimate Modular Kitchen Cost in India based on Indian standard methods, IS:710 materials, and layouts.
+ * Calibrated to 2026 Tier-1/2 turnkey rates including fixed hardware/sink/chimney/hob allowances.
  */
 export function estimateIndiaKitchenCost(input: KitchenEstimateInput): CostEstimateResult {
   const length = input.lengthFt || 0;
   const width = input.widthFt || 0;
-  const totalSqFt = input.areaSqFt && input.areaSqFt > 0 ? input.areaSqFt : (length > 0 && width > 0 ? length * width : 80);
+  const totalSqFt =
+    input.areaSqFt && input.areaSqFt > 0
+      ? input.areaSqFt
+      : length > 0 && width > 0
+      ? length * width
+      : 80;
 
   // Shape multipliers based on running feet (Rft) counter requirements in India
   const shapeMultiplier: Record<KitchenLayoutShape, number> = {
@@ -89,44 +186,43 @@ export function estimateIndiaKitchenCost(input: KitchenEstimateInput): CostEstim
     'Island': 1.55,
   };
 
-  // Base rate per sq ft in Tier 1/2 Indian cities (IS:710 BWP Plywood, Tandem drawers, Jet Black Granite / Quartz)
-  // Calibrated to realistic turnkey market pricing (35-40% inflation-adjusted & aligned with turnkey carpentry rates)
-  const tierRates: Record<string, { minRate: number; maxRate: number; mult: number }> = {
-    'Economy': { minRate: 1650, maxRate: 2200, mult: 0.85 },       // Basic Laminate, Commercial Ply / MDF
-    'Standard': { minRate: 2250, maxRate: 3250, mult: 1.0 },       // BWP 710 Marine Ply, 1mm High-Gloss Laminate, Jet Black Granite
-    'Premium': { minRate: 3200, maxRate: 4850, mult: 1.5 },       // Anti-Fingerprint Acrylic, Quartz Counter, Blum/Hettich Tandem
-    'Ultra Luxury': { minRate: 4850, maxRate: 7600, mult: 2.3 },  // PU Lacquer, Ceramic/Dekton, Profile LED, Electric Lift-ups
+  // Variable carcass/shutter/countertop rates + fixed sink, baskets, chimney/hob & installation baseline
+  const tierRates: Record<KitchenTier, { minRate: number; maxRate: number; fixedCore: number }> = {
+    'Economy': { minRate: 1950, maxRate: 2550, fixedCore: 30000 },       // MR Ply / HDHMR, 1mm Laminate, Black Granite
+    'Standard': { minRate: 2550, maxRate: 3450, fixedCore: 40000 },      // IS:710 BWP Marine Ply, Soft-Close Tandems, Granite + Chimney/Hob
+    'Premium': { minRate: 3400, maxRate: 4800, fixedCore: 55000 },       // BWP 710, High-Gloss Acrylic, Engineered Quartz, Blum/Hettich
+    'Ultra Luxury': { minRate: 4800, maxRate: 7000, fixedCore: 75000 },  // PU Lacquer, Nano White / Calacatta, Tall Pantry & Built-in Appliances
   };
 
   const selectedTier = tierRates[input.qualityTier] || tierRates['Standard'];
   const shapeMult = shapeMultiplier[input.layoutShape] || 1.15;
 
-  const minRate = Math.round(selectedTier.minRate * shapeMult);
-  const maxRate = Math.round(selectedTier.maxRate * shapeMult);
+  const minRaw = totalSqFt * selectedTier.minRate * shapeMult + selectedTier.fixedCore;
+  const maxRaw = totalSqFt * selectedTier.maxRate * shapeMult + selectedTier.fixedCore;
 
-  // Round to nearest ₹5,000 for realistic client budgets
-  const minCost = Math.round((totalSqFt * minRate) / 5000) * 5000;
-  const maxCost = Math.round((totalSqFt * maxRate) / 5000) * 5000;
+  // Round to nearest ₹5,000 for clean turnkey estimates
+  const minCost = Math.round(minRaw / 5000) * 5000;
+  const maxCost = Math.round(maxRaw / 5000) * 5000;
   const avgCost = Math.round((minCost + maxCost) / 2);
 
-  const avgRate = Math.round((minRate + maxRate) / 2);
+  const avgRate = Math.round(avgCost / Math.max(1, totalSqFt));
   const ratePerUnit = `₹${avgRate.toLocaleString('en-IN')} / sq ft`;
   const formattedBudget = formatIndianBudget(minCost, maxCost);
 
-  const dimensionsStr = length > 0 && width > 0 
-    ? `${length} ft × ${width} ft (${totalSqFt} sq ft)`
-    : `${totalSqFt} sq ft`;
+  const dimensionsStr =
+    length > 0 && width > 0
+      ? `${length} ft × ${width} ft (${totalSqFt} sq ft)`
+      : `${totalSqFt} sq ft`;
 
-  // Itemized Indian Standard BOQ breakdown based on typical Indian modular carpentry distribution
   const kitchenBOQ: IndianKitchenBOQ = {
-    baseCabinets: Math.round(avgCost * 0.32),      // 34" ht BWP 710 carcass + shutters + PVC skirting
-    wallCabinets: Math.round(avgCost * 0.18),      // Overhead wall units with soft-close hydraulic stays
-    loftCabinets: Math.round(avgCost * 0.10),      // Ceiling-height seasonal storage lofts
-    countertop: Math.round(avgCost * 0.12),        // Granite / Quartz with full bullnose molding & sink cutout
-    hardwareBaskets: Math.round(avgCost * 0.11),   // Thali basket, Cutlery tray, Bottle pullout, Tandem channels
-    dadoTiles: Math.round(avgCost * 0.05),         // 2 ft height vitrified backsplash & epoxy grouting
-    chimneyHob: Math.round(avgCost * 0.08),        // Heavy-suction baffle chimney & brass burner hob
-    labor: Math.round(avgCost * 0.04),             // Factory fabrication & site carpentry installation
+    baseCabinets: Math.round(avgCost * 0.31),     // 34" ht BWP 710 carcass + shutters + skirting
+    wallCabinets: Math.round(avgCost * 0.17),     // Overhead wall units with soft-close hinges
+    loftCabinets: Math.round(avgCost * 0.10),     // Ceiling-height seasonal storage lofts
+    countertop: Math.round(avgCost * 0.12),       // Granite / Quartz with bullnose edge & sink cutout
+    hardwareBaskets: Math.round(avgCost * 0.12),  // SS 304 baskets, bottle pullout, Tandem drawers
+    dadoTiles: Math.round(avgCost * 0.05),        // 2 ft height vitrified backsplash & epoxy grout
+    chimneyHob: Math.round(avgCost * 0.08),       // Baffle auto-clean chimney + 3/4 burner glass hob
+    labor: Math.round(avgCost * 0.05),            // Factory fabrication, transport & carpentry install
     totalCost: avgCost,
   };
 
@@ -142,58 +238,62 @@ export function estimateIndiaKitchenCost(input: KitchenEstimateInput): CostEstim
 }
 
 /**
- * Estimate Modern Bathroom Renovation / Interior Cost in India based on Indian plumbing & waterproofing standards
+ * Estimate Modern Bathroom Renovation Cost in India based on plumbing, waterproofing & fitting standards.
+ * Combines fixed sanitaryware/diverter/plumbing fixture allowance with area-based tiling & waterproofing.
  */
 export function estimateIndiaBathroomCost(input: BathroomEstimateInput): CostEstimateResult {
   const length = input.lengthFt || 0;
   const width = input.widthFt || 0;
-  const totalSqFt = input.areaSqFt && input.areaSqFt > 0 ? input.areaSqFt : (length > 0 && width > 0 ? length * width : 45);
+  const totalSqFt =
+    input.areaSqFt && input.areaSqFt > 0
+      ? input.areaSqFt
+      : length > 0 && width > 0
+      ? length * width
+      : 48;
 
-  // Layout multipliers based on plumbing, wet/dry partitions, and vanity requirements
   const layoutMultiplier: Record<BathroomLayoutType, number> = {
     'Compact 3-Fixture': 0.9,
-    'Powder Room': 1.1,           // Statement bowl, boutique vanity (dry area only)
-    'Wet & Dry Partition': 1.25,   // Toughened glass, separate drainage slope
-    'Master Bathroom': 1.45,       // Large vanity, dual lighting, shower niches
-    'Luxury Suite': 1.9,           // Freestanding acrylic tub, thermostatic shower
+    'Powder Room': 1.1,
+    'Wet & Dry Partition': 1.25,
+    'Master Bathroom': 1.45,
+    'Luxury Suite': 1.9,
   };
 
-  // Calibrated to realistic Indian bathroom turnkey renovation costs (+35% to 40%)
-  const tierRates: Record<string, { minRate: number; maxRate: number; mult: number }> = {
-    'Standard': { minRate: 1900, maxRate: 2650, mult: 1.0 },      // Ceramic Tiles, Jaquar Single-Lever Diverter, Wall-Hung EWC
-    'Premium': { minRate: 2800, maxRate: 4450, mult: 1.5 },       // 2x4 Vitrified, 10mm Toughened Glass, Kohler/Jaquar, Slim Cistern
-    'Luxury': { minRate: 4550, maxRate: 7200, mult: 2.4 },        // Statuario Porcelain, Grohe/Hansgrohe Thermostat, Rain Canopy
+  const tierRates: Record<BathroomTier, { minRate: number; maxRate: number; fixedFixtures: number }> = {
+    'Standard': { minRate: 1850, maxRate: 2550, fixedFixtures: 42000 },   // Jaquar/Hindware, Ceramic/Vitrified, Concealed Piping
+    'Premium': { minRate: 2650, maxRate: 3900, fixedFixtures: 68000 },    // Kohler/Jaquar Artize, 2x4 Vitrified, 10mm Glass Partition, Slim Cistern
+    'Luxury': { minRate: 4100, maxRate: 6200, fixedFixtures: 115000 },    // Grohe/Hansgrohe Thermostat, Porcelain Slabs, Designer Vanity/Tub
   };
 
   const selectedTier = tierRates[input.qualityTier] || tierRates['Premium'];
   const layoutMult = layoutMultiplier[input.layoutType] || 1.25;
 
-  const minRate = Math.round(selectedTier.minRate * layoutMult);
-  const maxRate = Math.round(selectedTier.maxRate * layoutMult);
+  const minRaw = totalSqFt * selectedTier.minRate * layoutMult + selectedTier.fixedFixtures;
+  const maxRaw = totalSqFt * selectedTier.maxRate * layoutMult + selectedTier.fixedFixtures;
 
-  const minCost = Math.round((totalSqFt * minRate) / 5000) * 5000;
-  const maxCost = Math.round((totalSqFt * maxRate) / 5000) * 5000;
+  const minCost = Math.round(minRaw / 5000) * 5000;
+  const maxCost = Math.round(maxRaw / 5000) * 5000;
   const avgCost = Math.round((minCost + maxCost) / 2);
 
-  const avgRate = Math.round((minRate + maxRate) / 2);
+  const avgRate = Math.round(avgCost / Math.max(1, totalSqFt));
   const ratePerUnit = `₹${avgRate.toLocaleString('en-IN')} / sq ft`;
   const formattedBudget = formatIndianBudget(minCost, maxCost);
 
-  const dimensionsStr = length > 0 && width > 0
-    ? `${length} ft × ${width} ft (${totalSqFt} sq ft)`
-    : `${totalSqFt} sq ft`;
+  const dimensionsStr =
+    length > 0 && width > 0
+      ? `${length} ft × ${width} ft (${totalSqFt} sq ft)`
+      : `${totalSqFt} sq ft`;
 
-  // Itemized Indian Standard BOQ breakdown based on typical Indian bathroom renovation trades
   const bathroomBOQ: IndianBathroomBOQ = {
-    waterproofing: Math.round(avgCost * 0.10),     // Sunken slab 2-coat elastomeric (Dr. Fixit) + 48hr ponding test
-    tiling: Math.round(avgCost * 0.24),            // Anti-skid floor + 7ft/ceiling vitrified wall dado & epoxy grout
-    plumbingPiping: Math.round(avgCost * 0.12),    // Astral/Ashirvad CPVC hot/cold & PVC drainage concealed lines
-    sanitaryware: Math.round(avgCost * 0.15),      // Rimless wall-hung EWC with concealed slim flush tank & basin
-    cpFittings: Math.round(avgCost * 0.16),        // Concealed 3-in-1 diverter, rain shower, spout & health faucet
-    glassPartition: Math.round(avgCost * 0.08),    // 10mm toughened clear glass partition with SS 304 fittings
-    vanityCounter: Math.round(avgCost * 0.06),     // BWP marine ply floating vanity with quartz/granite top
-    electricalMirror: Math.round(avgCost * 0.04),  // LED backlit smart mirror, exhaust fan & geyser point
-    labor: Math.round(avgCost * 0.05),             // Skilled plumbing contractor, tile laying & core cutting labor
+    waterproofing: Math.round(avgCost * 0.10),
+    tiling: Math.round(avgCost * 0.23),
+    plumbingPiping: Math.round(avgCost * 0.12),
+    sanitaryware: Math.round(avgCost * 0.16),
+    cpFittings: Math.round(avgCost * 0.16),
+    glassPartition: Math.round(avgCost * 0.08),
+    vanityCounter: Math.round(avgCost * 0.06),
+    electricalMirror: Math.round(avgCost * 0.04),
+    labor: Math.round(avgCost * 0.05),
     totalCost: avgCost,
   };
 
@@ -205,5 +305,79 @@ export function estimateIndiaBathroomCost(input: BathroomEstimateInput): CostEst
     dimensionsStr,
     totalSqFt,
     bathroomBOQ,
+  };
+}
+
+/** Resolve realistic 2026 card pricing for Kitchen designs (never drops below standard market floor). */
+export function resolveKitchenCardPricing(design: {
+  dimensions?: string;
+  layout_shape?: KitchenLayoutShape | string;
+  quality_tier?: string;
+  min_cost?: number | null;
+  max_cost?: number | null;
+  rate_per_unit?: string;
+  cabinet_finish?: string;
+  countertop_material?: string;
+}) {
+  const { lengthFt, widthFt, areaSqFt } = parseRoomDimensions(design.dimensions, { l: 12, w: 10 });
+  const tier = inferKitchenQualityTier(design);
+  const est = estimateIndiaKitchenCost({
+    lengthFt,
+    widthFt,
+    areaSqFt,
+    layoutShape: (design.layout_shape as KitchenLayoutShape) || 'L-Shape',
+    qualityTier: tier,
+  });
+
+  const minCost = Math.max(Number(design.min_cost) || 0, est.minCost);
+  const maxCost = Math.max(Number(design.max_cost) || 0, est.maxCost);
+  const avgSqftRate = Math.round(((minCost + maxCost) / 2) / Math.max(1, areaSqFt));
+
+  return {
+    tier,
+    lengthFt,
+    widthFt,
+    areaSqFt,
+    minCost,
+    maxCost,
+    formattedBudget: formatIndianBudget(minCost, maxCost),
+    ratePerUnit: `₹${avgSqftRate.toLocaleString('en-IN')} / sq ft`,
+  };
+}
+
+/** Resolve realistic 2026 card pricing for Bathroom designs (never drops below standard market floor). */
+export function resolveBathroomCardPricing(design: {
+  dimensions?: string;
+  layout_type?: BathroomLayoutType | string;
+  quality_tier?: string;
+  min_cost?: number | null;
+  max_cost?: number | null;
+  rate_per_unit?: string;
+  fittings_brand?: string;
+  tile_concept?: string;
+}) {
+  const { lengthFt, widthFt, areaSqFt } = parseRoomDimensions(design.dimensions, { l: 8, w: 7 });
+  const tier = inferBathroomQualityTier(design);
+  const est = estimateIndiaBathroomCost({
+    lengthFt,
+    widthFt,
+    areaSqFt,
+    layoutType: (design.layout_type as BathroomLayoutType) || 'Wet & Dry Partition',
+    qualityTier: tier,
+  });
+
+  const minCost = Math.max(Number(design.min_cost) || 0, est.minCost);
+  const maxCost = Math.max(Number(design.max_cost) || 0, est.maxCost);
+  const avgSqftRate = Math.round(((minCost + maxCost) / 2) / Math.max(1, areaSqFt));
+
+  return {
+    tier,
+    lengthFt,
+    widthFt,
+    areaSqFt,
+    minCost,
+    maxCost,
+    formattedBudget: formatIndianBudget(minCost, maxCost),
+    ratePerUnit: `₹${avgSqftRate.toLocaleString('en-IN')} / sq ft`,
   };
 }
