@@ -3,6 +3,9 @@ export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx,astro}"],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-roboto)', '"Roboto"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
       colors: {
         primary: {
           DEFAULT: 'var(--primary-color)',

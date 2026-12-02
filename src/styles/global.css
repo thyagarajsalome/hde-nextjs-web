@@ -16,8 +16,8 @@
   --card-background: #ffffff;
   --text-color: #0f2042;
   --border-color: #e2e7f0;
-  --font-body: "Roboto", sans-serif;
-  --font-heading: "Roboto", sans-serif;
+  --font-body: var(--font-roboto), "Roboto", sans-serif;
+  --font-heading: var(--font-roboto), "Roboto", sans-serif;
   --border-radius: 12px;
   --box-shadow: 0 4px 20px rgba(15, 32, 66, 0.05);
   --danger-color: #ef4444;
@@ -39,6 +39,8 @@ html {
 }
 body {
   font-family: var(--font-body);
+  font-size-adjust: from-font;
+  line-height: 1.5;
   background-color: var(--background-color);
   color: var(--text-color);
   -webkit-font-smoothing: antialiased;

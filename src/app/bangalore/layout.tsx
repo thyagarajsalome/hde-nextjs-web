@@ -23,7 +23,7 @@ export default async function BangaloreLayout({
   }
 
   return (
-    <div className={`${montserrat.className} font-sans antialiased text-zinc-900`}>
+    <div className={`${montserrat.className} antialiased text-zinc-900`}>
       {children}
     </div>
   );

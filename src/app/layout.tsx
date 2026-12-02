@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Roboto } from 'next/font/google';
 import Script from 'next/script';
 import '../styles/global.css';
 import Header from '@/components/layout/Header';
@@ -6,6 +7,12 @@ import Footer from '@/components/layout/Footer';
 import { UserProvider } from '@/context/UserContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { RegionProvider } from '@/context/RegionContext';
+
+const roboto = Roboto({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-roboto',
+});
 
 export const metadata: Metadata = {
   title: 'HDE - Dream Home Construction & Interior Cost Calculator',
@@ -42,7 +49,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" className={roboto.variable}>
       <head>
         <meta name="google-play-app" content="app-id=in.toolwebsite.twa" />
         <script
@@ -72,7 +79,7 @@ export default function RootLayout({
         />
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossOrigin="anonymous" referrerPolicy="no-referrer" precedence="default" />
       </head>
-      <body className="bg-background text-zinc-900 min-h-screen flex flex-col font-sans">
+      <body className={`${roboto.className} bg-background text-zinc-900 min-h-screen flex flex-col font-sans antialiased`}>
         {/* Google tag (gtag.js) GA4 */}
         <Script
           strategy="afterInteractive"
