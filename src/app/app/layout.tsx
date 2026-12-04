@@ -1,10 +1,11 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'HDE Mobile App | Construction Cost Estimator & House Floor Plans',
-  description: 'Download the official Home Design English (HDE) mobile app for Android. Estimate building construction costs, floor plans, and material BOQ on the go.',
-  alternates: {
-    canonical: 'https://www.homedesignenglish.com/app',
+  title: 'HDE | Dream Home Construction & Interior Cost Calculator',
+  description: 'Calculate your dream home construction, materials BOQ, interior design, flooring, and MEP utility costs accurately.',
+  robots: {
+    index: false,
+    follow: true,
   },
 };
 

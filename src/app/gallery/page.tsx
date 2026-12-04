@@ -181,14 +181,14 @@ export default function GalleryHubPage() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
-              href="/app?calc=india-kitchen"
+              href="/?region=IN&calc=india-kitchen#tools"
               className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-800 dark:text-zinc-200 text-xs font-bold transition flex items-center gap-2 no-underline"
             >
               <i className="fas fa-calculator text-[#c5a059]"></i>
               Kitchen Calculator
             </Link>
             <Link
-              href="/app?calc=india-bathroom"
+              href="/?region=IN&calc=india-bathroom#tools"
               className="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-800 dark:text-zinc-200 text-xs font-bold transition flex items-center gap-2 no-underline"
             >
               <i className="fas fa-calculator text-[#c5a059]"></i>

@@ -196,10 +196,6 @@ const Header = () => {
                       </div>
                     )}
                   </div>
-
-                  <Link href="/app" className="text-gray-600 dark:text-zinc-400 hover:text-primary dark:hover:text-primary transition-colors no-underline whitespace-nowrap">
-                    HDE App
-                  </Link>
                 </>
               )}
 
@@ -515,9 +511,6 @@ const Header = () => {
                   )}
                 </div>
 
-                <Link href="/app" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-zinc-300 hover:text-primary dark:hover:text-primary hover:bg-gray-50 dark:hover:bg-zinc-900 no-underline" onClick={() => setMenuOpen(false)}>
-                  HDE App
-                </Link>
                 <Link href="/land-converter" className={`block px-3 py-2 rounded-md text-base ${pathname.startsWith('/land-converter') ? 'text-primary font-bold' : 'font-medium text-gray-700 dark:text-zinc-300'} hover:text-primary dark:hover:text-primary hover:bg-gray-50 dark:hover:bg-zinc-900 no-underline`} onClick={() => setMenuOpen(false)}>
                   Land Area Converter
                 </Link>

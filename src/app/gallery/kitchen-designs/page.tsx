@@ -150,6 +150,7 @@ export default function KitchenGalleryPage() {
     }
 
     const params = new URLSearchParams({
+      region: 'IN',
       calc: 'india-kitchen',
       area: String(calcSqft || '120'),
       shape: design.layout_shape || 'L-Shape',
@@ -161,7 +162,7 @@ export default function KitchenGalleryPage() {
     if (design.cabinet_finish) params.set('finish', design.cabinet_finish);
     if (design.countertop_material) params.set('countertop', design.countertop_material);
 
-    router.push(`/app?${params.toString()}`);
+    router.push(`/?${params.toString()}#tools`);
   };
 
   return (

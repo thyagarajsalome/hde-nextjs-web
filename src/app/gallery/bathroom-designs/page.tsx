@@ -174,6 +174,7 @@ export default function BathroomGalleryPage() {
     }
 
     const params = new URLSearchParams({
+      region: 'IN',
       calc: 'india-bathroom',
       area: String(calcSqft || '56'),
       type: design.layout_type || 'Wet & Dry Partition',
@@ -186,7 +187,7 @@ export default function BathroomGalleryPage() {
     if (design.partition_type) params.set('partition', design.partition_type);
     if (design.tile_concept) params.set('tiles', design.tile_concept);
 
-    router.push(`/app?${params.toString()}`);
+    router.push(`/?${params.toString()}#tools`);
   };
 
   return (

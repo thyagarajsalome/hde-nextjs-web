@@ -115,7 +115,7 @@ const PlumbingCalculator: React.FC = () => {
               </span>
             </div>
             <Link
-              href="/app?calc=india-bathroom"
+              href="/?region=IN&calc=india-bathroom#tools"
               className="inline-flex items-center gap-1 font-bold text-cyan-700 dark:text-cyan-400 hover:underline shrink-0 text-xs"
             >
               <span>Bathroom Renovation Calculator →</span>

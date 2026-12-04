@@ -203,14 +203,14 @@ const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Link
-                    href="/app?calc=india-kitchen"
+                    href="/?region=IN&calc=india-kitchen#tools"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-850 border border-gray-200 dark:border-zinc-700 text-secondary dark:text-zinc-100 font-bold hover:border-primary text-xs shadow-xs transition-colors"
                   >
                     <i className="fas fa-kitchen-set text-primary"></i>
                     <span>Modular Kitchen (Running Feet &amp; Baskets) →</span>
                   </Link>
                   <Link
-                    href="/app?calc=india-bathroom"
+                    href="/?region=IN&calc=india-bathroom#tools"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-850 border border-gray-200 dark:border-zinc-700 text-secondary dark:text-zinc-100 font-bold hover:border-primary text-xs shadow-xs transition-colors"
                   >
                     <i className="fas fa-bath text-primary"></i>

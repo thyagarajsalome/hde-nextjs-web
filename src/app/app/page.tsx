@@ -1,9 +1,26 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import AppPromoPage from '@/features/promo/AppPromoPage';
 
 interface PageProps {
-  searchParams: Promise<{ calc?: string; tab?: string; region?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+function buildRedirectQuery(
+  params: Record<string, string | string[] | undefined>,
+  overrides: { region?: string; calc?: string }
+): string {
+  const qs = new URLSearchParams();
+  for (const [key, val] of Object.entries(params)) {
+    if (key === 'tab' || val === undefined) continue;
+    if (Array.isArray(val)) {
+      val.forEach((v) => qs.append(key, v));
+    } else {
+      qs.set(key, val);
+    }
+  }
+  if (overrides.calc) qs.set('calc', overrides.calc);
+  if (overrides.region) qs.set('region', overrides.region);
+  return qs.toString();
 }
 
 export default async function MobileAppRoute({ searchParams }: PageProps) {
@@ -13,24 +30,32 @@ export default async function MobileAppRoute({ searchParams }: PageProps) {
   const isUS = host.startsWith('us.');
   const isDubai = host.startsWith('dubai.');
 
-  const requestedCalc = params?.calc || params?.tab;
+  const rawCalc = params?.calc ?? params?.tab;
+  const requestedCalc = Array.isArray(rawCalc) ? rawCalc[0] : rawCalc;
+  const rawRegion = params?.region;
+  const explicitRegion = Array.isArray(rawRegion) ? rawRegion[0] : rawRegion;
 
-  // On US domain, never show Indian mobile app promo page. Always redirect to web calculators.
   if (isUS) {
-    const targetCalc = requestedCalc || 'usa-barndominium';
-    redirect(`/?region=US&calc=${targetCalc}#tools`);
+    const query = buildRedirectQuery(params, {
+      region: 'US',
+      calc: requestedCalc || 'usa-barndominium',
+    });
+    redirect(`/?${query}#tools`);
   }
 
-  // On Dubai domain, redirect to Dubai calculators
   if (isDubai) {
-    redirect(`/dubai-property/calculator`);
+    redirect('/dubai-property/calculator');
   }
 
-  // If a specific calculator or tab is requested from any domain
   if (requestedCalc) {
-    const reg = params?.region || (requestedCalc.startsWith('usa-') ? 'US' : 'IN');
-    redirect(`/?region=${reg}&calc=${requestedCalc}#tools`);
+    const targetRegion = explicitRegion || (requestedCalc.startsWith('usa-') ? 'US' : 'IN');
+    const query = buildRedirectQuery(params, {
+      region: targetRegion,
+      calc: requestedCalc,
+    });
+    redirect(`/?${query}#tools`);
   }
 
-  return <AppPromoPage />;
+  // Legacy /app URL without calculator query params redirects cleanly to the main web app
+  redirect('/');
 }
