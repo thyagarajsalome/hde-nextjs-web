@@ -44,10 +44,10 @@ export default function GlobalAdminLayout({
     );
   }
 
-  // Strict email whitelist verification or Developer Access
+  // Require authenticated superadmin email (localhost dev bypass allowed only outside production)
   const isAdmin = Boolean(
     (user && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) ||
-    isDeveloper
+    (process.env.NODE_ENV !== 'production' && isDeveloper)
   );
 
   if (!isAdmin) {

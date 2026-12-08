@@ -1,34 +1,16 @@
 // src/app/api/gallery/upload-url/route.ts
 import { NextResponse } from 'next/server';
 import { getR2PresignedUploadUrl, isR2Configured } from '@/lib/r2';
-import { supabase } from '@/config/supabaseClient';
-
-const ADMIN_EMAIL = 'thyagaraja1983@gmail.com';
+import { verifyAdminRequest } from '@/lib/adminAuth';
 
 export async function POST(request: Request) {
   try {
-    // Verify admin access or developer mode
-    const authHeader = request.headers.get('authorization');
-    const devHeader = request.headers.get('x-hde-dev-access');
-    const isDev = devHeader === 'true' || process.env.NODE_ENV !== 'production';
-
-    let isAuthorized = isDev;
-    if (authHeader?.startsWith('Bearer ')) {
-      const token = authHeader.substring(7);
-      try {
-        const { data: { user }, error } = await supabase.auth.getUser(token);
-        if (!error && user && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-          isAuthorized = true;
-        }
-      } catch (authErr) {
-        console.warn('Auth token verification notice:', authErr);
+    // Allow unauthenticated uploads ONLY in local non-production dev; production strictly requires Admin JWT
+    if (process.env.NODE_ENV === 'production') {
+      const auth = await verifyAdminRequest(request);
+      if (!auth.authorized) {
+        return NextResponse.json({ error: auth.error }, { status: auth.status });
       }
-    }
-
-    if (!isAuthorized && process.env.NODE_ENV === 'production') {
-      return NextResponse.json({
-        error: 'Unauthorized: Admin authentication or developer access required for gallery uploads'
-      }, { status: 401 });
     }
 
     const body = await request.json();

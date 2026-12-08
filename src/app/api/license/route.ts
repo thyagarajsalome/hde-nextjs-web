@@ -1,20 +1,47 @@
 // src/app/api/license/route.ts
 import { NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/config/supabaseClient';
 import { DEFAULT_RELEASES, generateLicenseKey } from '@/services/licenseService';
 import { recordTelemetryEvent, getTelemetryLogs } from '@/services/licenseTelemetryService';
+import { isAdminEmail, verifyAdminRequest } from '@/lib/adminAuth';
+import {
+  checkLicenseRateLimit,
+  isOversizedLicensePayload,
+  sanitizeTelemetryField,
+  verifyRsaLicenseKey,
+} from '@/utils/licenseSecurity';
+
+function getServerLicenseSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (url && serviceKey) {
+    return createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return supabase;
+}
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const action = searchParams.get('action');
 
-  // Fetch telemetry logs and statistics for Admin Dashboard
+  // Restricted Admin Telemetry Endpoint (requires authenticated admin Bearer token)
   if (action === 'telemetry') {
+    const auth = await verifyAdminRequest(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     try {
       const data = await getTelemetryLogs(100);
       return NextResponse.json({ success: true, ...data });
     } catch (err: any) {
-      return NextResponse.json({ error: err.message || 'Failed to fetch telemetry' }, { status: 500 });
+      return NextResponse.json(
+        { error: err.message || 'Failed to fetch telemetry' },
+        { status: 500 }
+      );
     }
   }
 
@@ -102,101 +129,168 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { action, email, license_key, user_id, edition, machine_id, app_version, os, failure_reason } = body;
+    const { action, email, license_key, edition, machine_id, app_version, os } = body;
 
-    const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-                     request.headers.get('x-real-ip') ||
-                     'Direct / Internal';
+    if (isOversizedLicensePayload({ email, license_key, machine_id })) {
+      return NextResponse.json({ valid: false, message: 'Invalid input length.' }, { status: 400 });
+    }
+
+    const clientIp =
+      request.headers.get('cf-connecting-ip') ||
+      request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+      request.headers.get('x-real-ip') ||
+      'Direct / Internal';
+
+    // Direct Key Generation (Admin only)
+    if (action === 'generate') {
+      const auth = await verifyAdminRequest(request);
+      if (!auth.authorized) {
+        return NextResponse.json({ error: auth.error }, { status: auth.status });
+      }
+      const targetEdition = edition === 'USA' || edition === 'INDIA' ? edition : 'GLOBAL_PRO';
+      const key = generateLicenseKey(targetEdition);
+      return NextResponse.json({ success: true, license_key: key, edition: targetEdition });
+    }
+
+    // Apply anti-spam IP rate limit to unauthenticated desktop endpoints (skip for verified admins)
+    const hasBearer = Boolean(request.headers.get('authorization')?.startsWith('Bearer '));
+    const adminBypass = hasBearer ? (await verifyAdminRequest(request)).authorized : false;
+    if (!adminBypass) {
+      const rate = checkLicenseRateLimit(clientIp);
+      if (!rate.allowed) {
+        return NextResponse.json(
+          { valid: false, message: 'Too many requests. Please wait before trying again.' },
+          {
+            status: 429,
+            headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+          }
+        );
+      }
+    }
 
     // Desktop App or Web App Activation & Verification
     if (action === 'verify' || action === 'activate') {
       if (!email || !license_key) {
-        // Record missing fields failure
-        await recordTelemetryEvent({
-          email: email || 'UNKNOWN',
-          license_key: license_key || 'NONE',
-          machine_id: machine_id || 'UNKNOWN',
-          app_version: app_version || 'v2.2.3',
-          os: os || 'Unknown OS',
-          status: 'FAILED',
-          failure_reason: 'Email and license key are required',
-          ip: clientIp,
-        });
-
         return NextResponse.json(
           { valid: false, message: 'Email and license key are required.' },
           { status: 400 }
         );
       }
 
-      const cleanKey = String(license_key).trim().toUpperCase();
+      const rawKey = String(license_key).trim();
+      const cleanKey = rawKey.toUpperCase();
       const cleanEmail = String(email).trim().toLowerCase();
 
-      // Check Master Developer Key
-      const isMasterKey = (
-        (cleanEmail === 'thyagarajsalome@gmail.com' || cleanEmail === 'thyagaraja1983@gmail.com' || cleanKey === 'HDE-PRO-2026-MLW8-TUNG') &&
-        (cleanKey === 'HDE-GLOBAL-PRO-2026' || cleanKey === 'HDE-MASTER-DEV-KEY' || cleanKey === 'HDE-PRO-2026-MLW8-TUNG')
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return NextResponse.json(
+          { valid: false, message: 'Please enter a valid customer email address.' },
+          { status: 400 }
+        );
+      }
+
+      // 1. Server-configured Master Developer Key (strictly bound to owner email via env secret)
+      const configuredMasterKey = process.env.HDE_MASTER_LICENSE_KEY?.trim().toUpperCase();
+      const isMasterEmail =
+        isAdminEmail(cleanEmail) || cleanEmail === 'thyagarajsalome@gmail.com';
+      const isMasterKey = Boolean(
+        configuredMasterKey && isMasterEmail && cleanKey === configuredMasterKey
       );
-
-      // Check Official Web Commercial License Key Format
-      // Pattern: HDE-PRO-2026-XXXX-XXXX or HDE-USA-2026-XXXX-XXXX or HDE-IND-2026-XXXX-XXXX
-      const isCommercialPattern = /^HDE-(PRO|IND|USA|GLOBAL)-\d{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(cleanKey);
-
-      // Check RSA Signed Key Format (HDE.payload.signature)
-      const isRsaFormat = cleanKey.startsWith('HDE.') && cleanKey.split('.').length === 3;
 
       let isValid = false;
       let targetEdition = 'GLOBAL_PRO';
       let planName = 'All-Access Global Pro Edition (India + USA)';
       let rejectReason: string | null = null;
 
-      // 1. Check against Supabase active licenses (Paid Commercial Customers)
+      // 2. Check against Supabase active licenses (Service Role direct query or SECURITY DEFINER RPC)
       try {
-        const { data: dbLicense } = await supabase
-          .from('licenses')
-          .select('*')
-          .eq('license_key', cleanKey)
-          .eq('status', 'active')
-          .maybeSingle();
+        const hasServiceRole = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+        if (hasServiceRole) {
+          const licenseClient = getServerLicenseSupabase();
+          const { data: dbLicense } = await licenseClient
+            .from('licenses')
+            .select('customer_email,edition,plan_name,expires_at')
+            .eq('license_key', cleanKey)
+            .eq('status', 'active')
+            .maybeSingle();
 
-        if (dbLicense) {
-          if (dbLicense.customer_email.toLowerCase() === cleanEmail) {
-            isValid = true;
-            targetEdition = dbLicense.edition || 'GLOBAL_PRO';
-            planName = dbLicense.plan_name || 'All-Access Global Pro Edition';
+          if (dbLicense) {
+            const isExpired =
+              dbLicense.expires_at && new Date(dbLicense.expires_at).getTime() < Date.now();
+            if (isExpired) {
+              isValid = false;
+              rejectReason = 'This license has expired. Please renew at https://www.homedesignenglish.com/download';
+            } else if (String(dbLicense.customer_email || '').trim().toLowerCase() === cleanEmail) {
+              isValid = true;
+              targetEdition = dbLicense.edition || 'GLOBAL_PRO';
+              planName = dbLicense.plan_name || 'All-Access Global Pro Edition';
+            } else {
+              isValid = false;
+              rejectReason = `This license key is registered to a different email (${String(dbLicense.customer_email || '').slice(0, 3)}***). Please enter the email address used when purchasing.`;
+            }
           } else {
-            isValid = false;
-            rejectReason = `This license key is registered to a different email (${dbLicense.customer_email.slice(0, 3)}***). Please enter the email address used when purchasing.`;
+            rejectReason =
+              'License key not found or expired. Please purchase an official license at https://www.homedesignenglish.com/download';
           }
         } else {
-          rejectReason = 'License key not found or expired. Please purchase an official license at https://www.homedesignenglish.com/download';
+          const { data: rpcRows } = await supabase.rpc('verify_desktop_license', {
+            p_license_key: cleanKey,
+            p_email: cleanEmail,
+          });
+          const match = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
+          if (match?.found) {
+            const isExpired =
+              match.expires_at && new Date(match.expires_at).getTime() < Date.now();
+            if (isExpired) {
+              isValid = false;
+              rejectReason = 'This license has expired. Please renew at https://www.homedesignenglish.com/download';
+            } else if (match.email_matches) {
+              isValid = true;
+              targetEdition = match.edition || 'GLOBAL_PRO';
+              planName = match.plan_name || 'All-Access Global Pro Edition';
+            } else {
+              isValid = false;
+              rejectReason = `This license key is registered to a different email (${match.masked_email || '***'}). Please enter the email address used when purchasing.`;
+            }
+          } else {
+            rejectReason =
+              'License key not found or expired. Please purchase an official license at https://www.homedesignenglish.com/download';
+          }
         }
       } catch (err: any) {
         console.warn('Supabase license lookup error:', err.message);
       }
 
-      // 2. Master Developer Key & Cryptographic RSA Fallback
+      // 3. Master Developer Key or Cryptographically Signed RSA License Key Fallback
       if (!isValid) {
         if (isMasterKey) {
           isValid = true;
           rejectReason = null;
           targetEdition = 'GLOBAL_PRO';
           planName = 'All-Access Global Pro Edition (Creator Master)';
-        } else if (isRsaFormat) {
-          isValid = true;
-          rejectReason = null;
-          targetEdition = 'GLOBAL_PRO';
-          planName = 'RSA Verified Commercial License';
+        } else if (rawKey.startsWith('HDE.')) {
+          const verifiedRsa = await verifyRsaLicenseKey(
+            rawKey,
+            process.env.HDE_LICENSE_RSA_PUBLIC_KEY,
+            cleanEmail
+          );
+          if (verifiedRsa) {
+            isValid = true;
+            rejectReason = null;
+            targetEdition = 'GLOBAL_PRO';
+            planName = 'RSA Verified Commercial License';
+          } else {
+            rejectReason = 'Invalid or unverified RSA license signature.';
+          }
         }
       }
 
-      // Record Telemetry Event for Real-Time Developer Visibility
+      // Record sanitized Telemetry Event (masked key, sanitized fields)
       await recordTelemetryEvent({
         email: cleanEmail,
-        license_key: cleanKey,
-        machine_id: machine_id || 'UNKNOWN',
-        app_version: app_version || 'v2.2.3',
-        os: os || 'Windows / Unknown',
+        license_key: rawKey,
+        machine_id: sanitizeTelemetryField(machine_id, 'UNKNOWN', 80),
+        app_version: sanitizeTelemetryField(app_version, 'v2.2.3', 32),
+        os: sanitizeTelemetryField(os, 'Windows / Unknown', 60),
         status: isValid ? 'SUCCESS' : 'FAILED',
         failure_reason: isValid ? null : rejectReason,
         plan: isValid ? planName : undefined,
@@ -206,7 +300,8 @@ export async function POST(request: Request) {
       if (!isValid) {
         return NextResponse.json({
           valid: false,
-          message: rejectReason || 'Could not verify license. Please check your purchase confirmation.',
+          message:
+            rejectReason || 'Could not verify license. Please check your purchase confirmation.',
         });
       }
 
@@ -220,12 +315,20 @@ export async function POST(request: Request) {
 
     // Free 14-Day Evaluation Trial Registration & Telemetry
     if (action === 'trial_started') {
+      const cleanMachineId = sanitizeTelemetryField(machine_id, '', 80);
+      if (cleanMachineId.length < 4) {
+        return NextResponse.json(
+          { success: false, message: 'Valid machine_id is required.' },
+          { status: 400 }
+        );
+      }
+
       const trialRecord = await recordTelemetryEvent({
-        email: email || 'trial_user',
+        email: sanitizeTelemetryField(email, 'trial_user', 120),
         license_key: 'TRIAL-14-DAYS',
-        machine_id: machine_id || 'UNKNOWN',
-        app_version: app_version || 'v2.2.6',
-        os: os || 'Windows / Unknown',
+        machine_id: cleanMachineId,
+        app_version: sanitizeTelemetryField(app_version, 'v2.2.6', 32),
+        os: sanitizeTelemetryField(os, 'Windows / Unknown', 60),
         status: 'SUCCESS',
         failure_reason: null,
         plan: '14-Day Free Evaluation Trial',
@@ -240,15 +343,11 @@ export async function POST(request: Request) {
       });
     }
 
-    // Direct Key Generation (Admin / Internal)
-    if (action === 'generate') {
-      const targetEdition = (edition === 'USA' || edition === 'INDIA') ? edition : 'GLOBAL_PRO';
-      const key = generateLicenseKey(targetEdition);
-      return NextResponse.json({ success: true, license_key: key, edition: targetEdition });
-    }
-
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: err.message || 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

@@ -1,5 +1,9 @@
 // src/services/licenseTelemetryService.ts
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import {
+  maskLicenseKeyForTelemetry,
+  sanitizeTelemetryField,
+} from '@/utils/licenseSecurity';
 
 const accountId = process.env.R2_ACCOUNT_ID || '';
 const accessKeyId = process.env.R2_ACCESS_KEY_ID || '';
@@ -107,6 +111,14 @@ export async function recordTelemetryEvent(
     id: 'evt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
     timestamp: new Date().toISOString(),
     ...event,
+    email: sanitizeTelemetryField(event.email, 'UNKNOWN', 120),
+    license_key: maskLicenseKeyForTelemetry(String(event.license_key || '')),
+    machine_id: sanitizeTelemetryField(event.machine_id, 'UNKNOWN', 80),
+    app_version: sanitizeTelemetryField(event.app_version, 'unknown', 32),
+    os: sanitizeTelemetryField(event.os, 'Unknown OS', 60),
+    failure_reason: event.failure_reason
+      ? sanitizeTelemetryField(event.failure_reason, '', 200)
+      : null,
   };
 
   // Add to memory ring-buffer

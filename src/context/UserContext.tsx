@@ -38,15 +38,25 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [markup, setMarkup] = useState(0);
   const [isDeveloper, setIsDeveloper] = useState(false);
 
-  // Initialize Developer Mode (Localhost, query param ?dev=true, or localStorage flag)
+  // Initialize Developer Mode ONLY on non-production localhost environments
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      const isLocalDev =
+        process.env.NODE_ENV !== 'production' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+      if (!isLocalDev) {
+        // Ensure production visitors can never elevate privileges via stale localStorage flags or query params
+        window.localStorage.removeItem('hde_developer_mode');
+        setIsDeveloper(false);
+        return;
+      }
+
       const urlParams = new URLSearchParams(window.location.search);
       const devParam = urlParams.get('dev') || urlParams.get('developer') || urlParams.get('admin');
-      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
       const hasDevFlag = window.localStorage.getItem('hde_developer_mode') === 'true';
 
-      if (devParam === 'true' || devParam === '1') {
+      if (devParam === 'true' || devParam === '1' || hasDevFlag) {
         window.localStorage.setItem('hde_developer_mode', 'true');
         window.localStorage.setItem('hde_user_has_paid', 'true');
         window.localStorage.setItem('hde_bank_report_paid', 'true');
@@ -55,15 +65,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setPlanTier('pro');
         setRole('admin');
         setCredits(9999);
-      } else if (hasDevFlag || isLocal) {
-        setIsDeveloper(true);
-        setHasPaid(true);
-        setPlanTier('pro');
-        setRole('admin');
-        setCredits(9999);
       }
 
-      // Expose developer helpers globally in browser console
+      // Expose developer helpers only in local non-production development
       (window as any).enableDevAccess = () => {
         window.localStorage.setItem('hde_developer_mode', 'true');
         window.localStorage.setItem('hde_user_has_paid', 'true');
@@ -73,7 +77,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setPlanTier('pro');
         setRole('admin');
         setCredits(9999);
-        console.log('%c[HDE DevAccess] Full Developer Access Granted! All paywalls, calculators, and reports unlocked.', 'color: #10b981; font-weight: bold; font-size: 14px;');
+        console.log('%c[HDE DevAccess] Full Developer Access Granted (Local Dev Only).', 'color: #10b981; font-weight: bold; font-size: 14px;');
       };
 
       (window as any).disableDevAccess = () => {

@@ -232,21 +232,11 @@ export const AdminPlansManager: React.FC = () => {
       token = session?.access_token || '';
     } catch {}
 
-    const isDevMode = Boolean(
-      isDeveloper ||
-      (typeof window !== 'undefined' && (
-        window.localStorage.getItem('hde_developer_mode') === 'true' ||
-        window.location.hostname === 'localhost' ||
-        window.location.search.includes('dev=true')
-      ))
-    );
-
     const res = await fetch('/api/gallery/upload-url', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-        ...(isDevMode ? { 'x-hde-dev-access': 'true' } : {}),
       },
       body: JSON.stringify({
         fileName: file.name,

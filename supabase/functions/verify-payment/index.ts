@@ -63,17 +63,44 @@ Deno.serve(async (req) => {
       let creditsToAdd = 0;
       let plan_tier = 'free';
 
-      // Assign credits based on the bundle purchased
-      if (planId === '5_credits' || planId === 'basic' || planId === 'usa_basic') {
+      // Assign credits and resolved tier across all web + CAD Studio plans
+      if (
+        planId === '5_credits' ||
+        planId === 'basic' ||
+        planId === 'usa_basic' ||
+        planId === 'india_monthly_starter' ||
+        planId === 'india_lifetime_starter' ||
+        planId === 'usa_monthly_starter' ||
+        planId === 'usa_lifetime_starter'
+      ) {
         creditsToAdd = 5;
         plan_tier = 'basic';
-      } else if (planId === '10_credits' || planId === 'standard') {
+      } else if (
+        planId === '10_credits' ||
+        planId === 'standard' ||
+        planId === 'india_monthly_builder' ||
+        planId === 'india_lifetime_builder'
+      ) {
         creditsToAdd = 10;
         plan_tier = 'standard';
-      } else if (planId === 'usa_standard') {
+      } else if (
+        planId === 'usa_standard' ||
+        planId === 'usa_monthly_builder' ||
+        planId === 'usa_lifetime_builder'
+      ) {
         creditsToAdd = 15;
         plan_tier = 'standard';
-      } else if (planId === 'pro_monthly' || planId === 'pro' || planId === 'usa_pro' || planId.includes('cad')) {
+      } else if (
+        planId === 'pro_monthly' ||
+        planId === 'pro' ||
+        planId === 'usa_pro' ||
+        planId === 'india_monthly_pro' ||
+        planId === 'india_lifetime_pro' ||
+        planId === 'usa_monthly_pro' ||
+        planId === 'usa_lifetime_pro' ||
+        String(planId || '').includes('cad') ||
+        String(planId || '').endsWith('_pro')
+      ) {
         creditsToAdd = 100;
         plan_tier = 'pro';
       }

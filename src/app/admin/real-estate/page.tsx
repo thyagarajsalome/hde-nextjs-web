@@ -22,7 +22,7 @@ export default function AdminRealEstatePage() {
 
   const isAdmin = Boolean(
     (user && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) ||
-    isDeveloper
+    (process.env.NODE_ENV !== "production" && isDeveloper)
   );
 
   const fetchAllProps = async () => {

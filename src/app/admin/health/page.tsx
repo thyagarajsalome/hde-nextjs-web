@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { HealthCheckItem } from "@/app/api/health/route";
+import { supabase } from "@/config/supabaseClient";
 
 interface HealthData {
   status: "operational" | "degraded" | "unhealthy";
@@ -51,8 +52,8 @@ export default function AdminHealthPage() {
   const [telemetry, setTelemetry] = useState<{ stats: TelemetryStats; logs: TelemetryEvent[] } | null>(null);
   const [loadingTelemetry, setLoadingTelemetry] = useState(true);
   const [telemetryFilter, setTelemetryFilter] = useState<'all' | 'failed' | 'success'>('all');
-  const [testEmail, setTestEmail] = useState('thyagarajsalome@gmail.com');
-  const [testKey, setTestKey] = useState('HDE-PRO-2026-MLW8-TUNG');
+  const [testEmail, setTestEmail] = useState('');
+  const [testKey, setTestKey] = useState('');
   const [testingKey, setTestingKey] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
@@ -72,7 +73,14 @@ export default function AdminHealthPage() {
   const fetchTelemetry = async () => {
     setLoadingTelemetry(true);
     try {
-      const res = await fetch("/api/license?action=telemetry", { cache: "no-store" });
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: HeadersInit = session?.access_token
+        ? { Authorization: `Bearer ${session.access_token}` }
+        : {};
+      const res = await fetch("/api/license?action=telemetry", {
+        cache: "no-store",
+        headers,
+      });
       const json = await res.json();
       if (json.success) {
         setTelemetry({ stats: json.stats, logs: json.logs });
@@ -89,15 +97,19 @@ export default function AdminHealthPage() {
     setTestingKey(true);
     setTestResult(null);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch("/api/license", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
         body: JSON.stringify({
           action: "verify",
           email: testEmail.trim(),
           license_key: testKey.trim(),
           machine_id: "ADMIN-SIMULATOR",
-          app_version: "v2.2.3",
+          app_version: "v2.2.64",
           os: "Admin Suite (Web)",
         }),
       });
@@ -105,8 +117,8 @@ export default function AdminHealthPage() {
       setTestResult({
         success: result.valid === true,
         message: result.valid
-          ? `Verified! User: ${result.license?.email} • Edition: ${result.license?.edition} • Tier: ${result.license?.tier}`
-          : `Verification Failed: ${result.error || "Invalid key or binding error"}`,
+          ? `Verified! Edition: ${result.edition || "GLOBAL_PRO"} • Plan: ${result.plan_name || "Pro"}`
+          : `Verification Failed: ${result.message || result.error || "Invalid key or binding error"}`,
       });
       fetchTelemetry(); // Refresh telemetry to immediately show new log
     } catch (err: any) {
