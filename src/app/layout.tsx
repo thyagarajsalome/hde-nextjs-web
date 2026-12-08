@@ -4,6 +4,7 @@ import Script from 'next/script';
 import '../styles/global.css';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import AndroidInstallBanner from '@/components/layout/AndroidInstallBanner';
 import { UserProvider } from '@/context/UserContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { RegionProvider } from '@/context/RegionContext';
@@ -110,6 +111,7 @@ export default function RootLayout({
                 </main>
                 <Footer />
               </div>
+              <AndroidInstallBanner />
             </RegionProvider>
           </UserProvider>
         </ToastProvider>
