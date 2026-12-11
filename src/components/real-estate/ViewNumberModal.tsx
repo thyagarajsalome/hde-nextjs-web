@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { RealEstateProperty, BuyerTimeline } from "@/types/realEstate";
 import { openRazorpayCheckout } from "@/lib/razorpayClient";
 import { useUser } from "@/context/UserContext";
@@ -148,6 +149,18 @@ export default function ViewNumberModal({
 
       const data = await res.json();
       if (res.ok && data.success) {
+        posthog.capture("seller_contact_revealed", {
+          property_id: property.id,
+          intent: property.intent,
+          category: property.category,
+          locality: property.locality_name,
+          poster_type: property.poster_type,
+          buyer_is_dealer: isDealer,
+          purchase_timeline: timeline,
+          wants_home_loan: homeLoan,
+          wants_site_visit: siteVisit,
+          is_subscriber: isSubscriber,
+        });
         setRevealedData({
           sellerName: data.sellerName || property.contact_name,
           sellerPhone: data.sellerPhone || property.contact_phone,

@@ -1,5 +1,6 @@
 // src/app/api/plans/download/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { logToPostHog } from "@/lib/posthog-logger";
 
 export async function GET(request: NextRequest) {
   try {
@@ -54,6 +55,10 @@ export async function GET(request: NextRequest) {
         `[Plans Download] Upstream fetch failed (${upstreamRes.status}):`,
         parsedUrl.toString()
       );
+      logToPostHog("warn", "plan_download_upstream_failed", {
+        upstream_status: upstreamRes.status,
+        upstream_host: parsedUrl.hostname,
+      });
       return NextResponse.json(
         { error: `Upstream resource failed: ${upstreamRes.statusText}` },
         { status: upstreamRes.status }
@@ -87,6 +92,11 @@ export async function GET(request: NextRequest) {
       .slice(0, 80);
     const finalFilename = `${sanitizedTitle || "house_plan"}.${extension}`;
 
+    logToPostHog("info", "plan_download_served", {
+      file_extension: extension,
+      size_bytes: arrayBuffer.byteLength,
+    });
+
     return new NextResponse(arrayBuffer, {
       status: 200,
       headers: {
@@ -99,6 +109,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (err: any) {
     console.error("[Plans Download Route Error]:", err);
+    logToPostHog("error", "plan_download_failed");
     return NextResponse.json(
       { error: "Failed to process blueprint download: " + (err?.message || "Unknown error") },
       { status: 500 }

@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { supabase } from "../../config/supabaseClient";
 import { useRegion } from "../../context/RegionContext";
 
@@ -103,6 +104,11 @@ const SignUp = () => {
         }
       }
 
+      posthog.capture("user_signed_up", {
+        method: "password",
+        country_code: countryCode,
+        region: region || undefined,
+      });
       setMessage("Account created! Please check your email to verify your account.");
     } catch (err: any) {
       console.error("Sign Up Error:", err);

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { useRouter } from "next/navigation";
+import posthog from 'posthog-js';
 import { supabase } from '../config/supabaseClient';
 import { useUser } from '../context/UserContext';
 import { ProjectService } from '../services/projectService';
@@ -81,6 +82,11 @@ export const useProjectActions = (projectType: string) => {
         console.warn("Failed to clear draft after save:", err);
       }
       
+      posthog.capture('project_saved', {
+        project_type: projectType,
+        total_cost: totalCost,
+        plan_tier: planTier,
+      });
       showToast("Project saved successfully!", "success");
     } catch (error: any) {
       console.error("Save error:", error);
@@ -324,6 +330,10 @@ export const useProjectActions = (projectType: string) => {
       }
 
       doc.save(`${projectName.replace(/\s+/g, "-")}.pdf`);
+      posthog.capture('estimate_pdf_downloaded', {
+        project_type: projectType,
+        plan_tier: planTier,
+      });
       showToast("PDF downloaded successfully!", "success");
 
     } catch (error) {

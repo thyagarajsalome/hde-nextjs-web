@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/config/supabaseClient';
 import { SAMPLE_BANGALORE_PROPERTIES } from '@/data/sampleProperties';
+import { logToPostHog } from '@/lib/posthog-logger';
 
 // In-memory rate limiting map for anti-scraping: max 10 phone reveals per IP per 10 minutes
 const leadRateLimitMap = new Map<string, { count: number; resetTime: number }>();
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
 
     if (rateData && now < rateData.resetTime) {
       if (rateData.count >= 10) {
+        logToPostHog('warn', 'property_lead_rate_limited');
         return NextResponse.json(
           { error: 'Too many inquiries requested. Please wait a few minutes before viewing more numbers.' },
           { status: 429 }
@@ -121,6 +123,8 @@ export async function POST(request: Request) {
     } catch (dbErr) {
       console.warn('Lead insertion to DB warning:', dbErr);
     }
+
+    logToPostHog('info', 'property_lead_recorded', { is_dealer: Boolean(is_dealer) });
 
     // 3. Construct WhatsApp URL
     const cleanSellerDigits = sellerPhone.replace(/[^0-9]/g, '');

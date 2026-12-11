@@ -2,6 +2,7 @@
 /**
  * Client-side Razorpay checkout loader and launcher for HDE Real Estate
  */
+import posthog from 'posthog-js';
 
 export interface RazorpayCheckoutOptions {
   amountInRupees: number;
@@ -76,6 +77,11 @@ export async function openRazorpayCheckout({
     },
     handler: function (response: any) {
       if (response && response.razorpay_payment_id) {
+        posthog.capture('payment_completed', {
+          item_name: itemName,
+          amount: amountInRupees,
+          currency: 'INR',
+        });
         onSuccess(response.razorpay_payment_id);
       } else {
         if (onFailure) onFailure(new Error('Invalid payment response'));
@@ -86,6 +92,11 @@ export async function openRazorpayCheckout({
   try {
     const rzp = new (window as any).Razorpay(options);
     rzp.open();
+    posthog.capture('checkout_started', {
+      item_name: itemName,
+      amount: amountInRupees,
+      currency: 'INR',
+    });
     return true;
   } catch (err) {
     console.error('Error opening Razorpay checkout:', err);

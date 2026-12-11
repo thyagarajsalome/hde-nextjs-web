@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import { supabase } from "../config/supabaseClient";
 import { User } from "@supabase/supabase-js";
+import posthog from "posthog-js";
 
 export type PlanTier = 'free' | 'basic' | 'standard' | 'pro';
 
@@ -95,6 +96,27 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Refs to prevent duplicate profile queries in parallel and resolve race conditions
   const profilePromiseRef = useRef<Promise<void> | null>(null);
   const fetchedUserIdRef = useRef<string | null>(null);
+  // Tracks which Supabase user id PostHog has been identified as, so identify runs once per login
+  const identifiedUserIdRef = useRef<string | null>(null);
+
+  const identifyInPostHog = (sessionUser: User) => {
+    if (!sessionUser.id || identifiedUserIdRef.current === sessionUser.id) return;
+    // Switching directly between accounts: start clean before identifying the new one
+    if (identifiedUserIdRef.current) posthog.reset();
+    identifiedUserIdRef.current = sessionUser.id;
+    const name = sessionUser.user_metadata?.full_name || sessionUser.user_metadata?.name;
+    posthog.identify(sessionUser.id, {
+      ...(sessionUser.email ? { email: sessionUser.email } : {}),
+      ...(name ? { name } : {}),
+    });
+  };
+
+  const resetPostHog = () => {
+    // Only reset on a transition out of an identified session, never on an anonymous page load
+    if (!identifiedUserIdRef.current) return;
+    identifiedUserIdRef.current = null;
+    posthog.reset();
+  };
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -138,6 +160,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setHasPaid(isPaid);
         setPlanTier(resolvedTier);
         setRole(data?.role || 'user');
+        if (identifiedUserIdRef.current === userId) {
+          posthog.setPersonProperties({ plan_tier: resolvedTier });
+        }
         if (data?.whatsapp_number) {
           setWhatsappNumber(data.whatsapp_number);
         }
@@ -206,6 +231,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!active) return;
         
         if (session?.user) {
+          identifyInPostHog(session.user);
           setUser(session.user);
           const metaPhone = session.user.user_metadata?.whatsapp_number || session.user.user_metadata?.phone || null;
           setWhatsappNumber(metaPhone);
@@ -232,12 +258,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(sessionUser);
 
         if (sessionUser) {
+          identifyInPostHog(sessionUser);
           const metaPhone = sessionUser.user_metadata?.whatsapp_number || sessionUser.user_metadata?.phone || null;
           setWhatsappNumber(metaPhone);
           // Shared promise logic ensures we don't trigger a secondary profile request in parallel
           await fetchProfile(sessionUser.id);
         } else {
           // Reset local states on sign out
+          resetPostHog();
           fetchedUserIdRef.current = null;
           setHasPaid(false);
           setPlanTier('free');
@@ -274,6 +302,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCredits(0);
     setWhatsappNumber(null);
     fetchedUserIdRef.current = null;
+    resetPostHog();
 
     try {
       Object.keys(localStorage)

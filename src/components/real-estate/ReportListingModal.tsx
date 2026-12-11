@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
+import posthog from "posthog-js";
 import { RealEstateProperty } from "@/types/realEstate";
 
 interface ReportListingModalProps {
@@ -48,6 +49,10 @@ export default function ReportListingModal({
           details,
           reporterContact: contact,
         }),
+      });
+      posthog.capture("listing_reported", {
+        property_id: property.id,
+        reason: selectedReason,
       });
       setSubmitted(true);
     } catch (err) {

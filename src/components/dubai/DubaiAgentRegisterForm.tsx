@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { supabase } from "@/config/supabaseClient";
 import { DUBAI_AREAS } from "@/data/dubaiAreas";
 
@@ -427,6 +428,14 @@ export default function DubaiAgentRegisterForm({
       if (typeof window !== "undefined") {
         sessionStorage.setItem("hde_agent_submit_cooldown", Date.now().toString());
       }
+
+      posthog.capture("dubai_agent_application_submitted", {
+        plan: tier,
+        amount_paid_aed: amount,
+        focus_area_count: formData.focusAreas.length,
+        specialty_count: formData.specialties.length,
+        source: source || undefined,
+      });
 
       setPaymentInfo({ plan: tier, paymentId: paymentId || undefined });
       setIsSuccess(true);

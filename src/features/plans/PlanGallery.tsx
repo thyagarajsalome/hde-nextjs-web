@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { supabase } from "../../config/supabaseClient";
 import { useUser } from "../../context/UserContext";
 import { useToast } from "../../context/ToastContext";
@@ -572,6 +573,15 @@ export const PlanGallery: React.FC = () => {
       navigate.push("/upgrade");
       return;
     }
+
+    posthog.capture("house_plan_downloaded", {
+      plan_id: plan.id,
+      plan_title: plan.title,
+      area_sqft: plan.area_sqft,
+      facing: plan.facing,
+      floors: plan.floors,
+      bedrooms: plan.bedrooms,
+    });
 
     setDownloadingId(plan.id);
     setDownloadProgress(20);

@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import posthog from "posthog-js";
 import {
   ListingIntent,
   PropertyCategory,
@@ -335,6 +336,17 @@ export default function PostPropertyPage() {
           localityName: selectedLocality.name,
         }),
       }).catch((revalErr) => console.warn("On-demand revalidation ping skipped:", revalErr));
+
+      posthog.capture("property_listing_published", {
+        property_id: createdProp?.id,
+        intent,
+        category,
+        bhk: category === "plot" ? "NA_PLOT" : bhk,
+        locality: selectedLocality.name,
+        poster_type: posterType,
+        price: Number(price),
+        photo_count: uploadedImageUrls.length,
+      });
 
       setSuccessMessage(true);
       setTimeout(() => {

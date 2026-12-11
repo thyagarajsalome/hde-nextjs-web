@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { supabase } from "../../config/supabaseClient";
 import { useUser } from "../../context/UserContext";
 import { useToast } from "../../context/ToastContext";
@@ -67,6 +68,12 @@ export const ProRegistration = () => {
         : await supabase.from('professionals').insert(payload);
 
       if (error) throw error;
+      posthog.capture("professional_profile_submitted", {
+        is_update: isExisting,
+        category: formData.category,
+        city: formData.city,
+        years_of_experience: formData.years_of_experience,
+      });
       showToast(isExisting ? "Profile updated successfully!" : "Profile submitted for verification!", "success");
       setIsExisting(true);
     } catch (err: any) {
