@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { supabase } from "../../config/supabaseClient";
 
 const SignIn = () => {
@@ -20,6 +21,7 @@ const SignIn = () => {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      posthog.capture("user_signed_in", { method: "password" });
       navigate.push("/dashboard");
     } catch (err: any) {
       console.error("Sign In Error:", err);

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { supabase } from "@/config/supabaseClient";
 import { DUBAI_AREAS } from "@/data/dubaiAreas";
 
@@ -143,6 +144,13 @@ export default function DubaiLeadForm({
       if (typeof window !== "undefined") {
         sessionStorage.setItem("hde_lead_submit_cooldown", Date.now().toString());
       }
+
+      posthog.capture("dubai_lead_submitted", {
+        interest: formData.interest,
+        area: formData.location,
+        source,
+        has_budget: formData.budget.trim().length > 0,
+      });
 
       setIsSuccess(true);
       setFormData({ 

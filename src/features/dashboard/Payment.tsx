@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { User } from "@supabase/supabase-js";
+import posthog from "posthog-js";
 import { supabase } from "../../config/supabaseClient";
 
 interface PaymentProps {
@@ -66,9 +67,16 @@ const Payment: React.FC<PaymentProps> = ({ user, setHasPaid }) => {
             });
 
             if (verifyError || result?.status !== "success") {
+              posthog.capture("payment_failed", { plan_id: SELECTED_PLAN, reason: "verification_failed" });
               throw new Error(result?.error || "Payment verification failed.");
             }
             
+            posthog.capture("payment_completed", {
+              plan_id: SELECTED_PLAN,
+              plan_tier: "pro",
+              price: Number(DISPLAY_PRICE),
+              currency: order.currency,
+            });
             alert("Payment Successful! Your Pro features are now active.");
             setHasPaid(true);
             window.location.reload(); 
@@ -88,6 +96,12 @@ const Payment: React.FC<PaymentProps> = ({ user, setHasPaid }) => {
 
       const paymentObject = new (window as any).Razorpay(options);
       paymentObject.open();
+      posthog.capture("checkout_started", {
+        plan_id: SELECTED_PLAN,
+        plan_tier: "pro",
+        price: Number(DISPLAY_PRICE),
+        currency: order.currency,
+      });
     } catch (err: any) {
       console.error("Payment Flow Error:", err);
       setError(err.message || "Payment service temporarily unavailable.");

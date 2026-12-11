@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { supabase } from "../../config/supabaseClient";
 import { useUser } from "../../context/UserContext";
 import { useToast } from "../../context/ToastContext";
@@ -316,6 +317,16 @@ const UpgradePage = () => {
         throw new Error(order?.error || "Failed to create order.");
       }
 
+      const selectedPlan = activePlans.find((p) => p.id === planId);
+      const planProperties = {
+        plan_id: planId,
+        plan_tier: selectedPlan?.tier,
+        price: selectedPlan?.price,
+        currency: paymentCurrency,
+        region: currentRegion,
+        source_calculator: calcParam || undefined,
+      };
+
       const options = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: order.amount,
@@ -328,6 +339,7 @@ const UpgradePage = () => {
             body: { ...response, planId, currency: paymentCurrency },
           });
           if (result?.status === "success") {
+            posthog.capture("payment_completed", planProperties);
             if (typeof window !== "undefined") {
               window.localStorage.setItem("hde_user_has_paid", "true");
               window.localStorage.setItem("hde_bank_report_paid", "true");
@@ -335,6 +347,7 @@ const UpgradePage = () => {
             await refreshProfile();
             navigate.push("/dashboard");
           } else {
+            posthog.capture("payment_failed", { ...planProperties, reason: "verification_failed" });
             setError("Verification failed. Please contact support.");
           }
         },
@@ -342,6 +355,7 @@ const UpgradePage = () => {
         theme: { color: "#d9a443" },
       };
       new (window as any).Razorpay(options).open();
+      posthog.capture("checkout_started", planProperties);
     } catch (err: any) {
       setError(err.message);
       showToast(err.message, "error");
