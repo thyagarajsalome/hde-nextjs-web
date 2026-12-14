@@ -17,6 +17,8 @@
     "R2_SECRET_ACCESS_KEY": "8f87c9cb66b21a20ed727253312a0bac7052802fe064987900775401b2ba10f8",
     "R2_PUBLIC_URL": "https://pub-b20d9352722b43219ceb523a3a0c89d5.r2.dev",
     "NEXT_PUBLIC_R2_PUBLIC_URL": "https://pub-b20d9352722b43219ceb523a3a0c89d5.r2.dev",
-    "NEXT_PUBLIC_SUPABASE_URL": "https://ncontvjtfhsabphxfuhb.supabase.co"
+    "NEXT_PUBLIC_SUPABASE_URL": "https://ncontvjtfhsabphxfuhb.supabase.co",
+    "NEXT_PUBLIC_POSTHOG_KEY": "phc_pKcqbJSz6ofhnkBaBecx9RL4swXoC4pQKpjsi4ynnYER",
+    "NEXT_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
   }
 }

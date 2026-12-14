@@ -15,6 +15,7 @@ import {
 } from '@/utils/indiaCostEstimator';
 import GalleryBOQBreakdown, { GalleryBOQItem } from '@/components/gallery/GalleryBOQBreakdown';
 import { useUser } from '@/context/UserContext';
+import { trackEvent } from '@/lib/analytics';
 
 const LAYOUT_TYPES: BathroomLayoutType[] = [
   'Master Bathroom',
@@ -111,6 +112,13 @@ export default function BathroomGalleryPage() {
       })
     );
     setActiveModalDesign(design);
+    trackEvent('gallery_design_inspected', {
+      gallery: 'bathroom',
+      design_id: design.id,
+      layout: design.layout_type || 'Wet & Dry Partition',
+      tier: resolved.tier,
+      sqft: resolved.areaSqFt,
+    });
 
     try {
       const full = await bathroomGalleryService.getDesignById(design.id);
@@ -168,6 +176,12 @@ export default function BathroomGalleryPage() {
   }, [calcResult]);
 
   const handleOpenCalculator = (design: BathroomDesign) => {
+    trackEvent('gallery_open_in_calculator', {
+      gallery: 'bathroom',
+      design_id: design.id,
+      tier: calcTier,
+      is_paid: isUserPaid,
+    });
     if (!isUserPaid) {
       router.push('/upgrade?calc=india-bathroom');
       return;

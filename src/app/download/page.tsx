@@ -16,6 +16,7 @@ import {
   claimOrCreateLicense 
 } from "@/services/licenseService";
 import CadTutorialGallery from "@/components/cad/CadTutorialGallery";
+import { trackEvent } from "@/lib/analytics";
 
 const CAD_COMPARISON = [
   {
@@ -226,6 +227,7 @@ export default function DownloadPage() {
         ? (cadBilling === 'lifetime' ? 'usa_lifetime_pro' : 'usa_monthly_pro')
         : (cadBilling === 'lifetime' ? 'india_lifetime_pro' : 'india_monthly_pro');
       const currency = (isUS || isAE) ? 'USD' : 'INR';
+      trackEvent("cad_checkout_started", { planId, billing: cadBilling, currency });
 
       const { data: order, error: orderError } = await supabase.functions.invoke('create-order', {
         body: { planId, currency },
@@ -271,6 +273,7 @@ export default function DownloadPage() {
             }
           });
           if (result?.status === 'success') {
+            trackEvent("cad_checkout_completed", { planId, billing: cadBilling, currency });
             const claimed = await claimOrCreateLicense(user.id, user.email || '', region || 'IN', 'pro');
             if (claimed) setLicense(claimed);
             showToast("HDE Studio CAD Pro Activated Successfully!", "success");
@@ -385,6 +388,7 @@ export default function DownloadPage() {
               {detectedOS === "windows" && (
                 <a
                   href={winExe.download_url}
+                  onClick={() => trackEvent("cad_download_clicked", { platform: "windows", installer_type: "exe", version: winExe.version || "v2.2.62", placement: "hero_primary" })}
                   className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-sm sm:text-base shadow-lg hover:shadow-xl hover:scale-102 transition-all no-underline flex items-center justify-center gap-3.5 cursor-pointer"
                 >
                   <i className="fab fa-windows text-2xl shrink-0"></i>
@@ -405,6 +409,7 @@ export default function DownloadPage() {
               {detectedOS === "macos" && (
                 <a
                   href={macDmg.download_url}
+                  onClick={() => trackEvent("cad_download_clicked", { platform: "macos", installer_type: "dmg", version: macDmg.version || "v2.2.62", placement: "hero_primary" })}
                   className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-sm sm:text-base shadow-lg hover:shadow-xl hover:scale-102 transition-all no-underline flex items-center justify-center gap-3.5 cursor-pointer"
                 >
                   <i className="fab fa-apple text-2xl shrink-0"></i>
@@ -425,6 +430,7 @@ export default function DownloadPage() {
               {detectedOS === "linux" && (
                 <a
                   href={linuxZip.download_url}
+                  onClick={() => trackEvent("cad_download_clicked", { platform: "linux", installer_type: "zip", version: linuxZip.version || "v2.2.62", placement: "hero_primary" })}
                   className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-sm sm:text-base shadow-lg hover:shadow-xl hover:scale-102 transition-all no-underline flex items-center justify-center gap-3.5 cursor-pointer"
                 >
                   <i className="fab fa-linux text-2xl shrink-0"></i>
@@ -446,15 +452,15 @@ export default function DownloadPage() {
             {/* Other OS Switcher Links */}
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-slate-500 pt-1">
               <span className="font-semibold text-slate-400">Other Platforms ({winExe.version || 'v2.2.62'}):</span>
-              <a href={winExe.download_url} className="hover:text-primary transition font-medium no-underline flex items-center gap-1">
+              <a href={winExe.download_url} onClick={() => trackEvent("cad_download_clicked", { platform: "windows", installer_type: "exe", version: winExe.version || "v2.2.62", placement: "other_platforms" })} className="hover:text-primary transition font-medium no-underline flex items-center gap-1">
                 <i className="fab fa-windows text-[11px]"></i> Windows .exe
               </a>
               <span>•</span>
-              <a href={macDmg.download_url} className="hover:text-primary transition font-medium no-underline flex items-center gap-1">
+              <a href={macDmg.download_url} onClick={() => trackEvent("cad_download_clicked", { platform: "macos", installer_type: "dmg", version: macDmg.version || "v2.2.62", placement: "other_platforms" })} className="hover:text-primary transition font-medium no-underline flex items-center gap-1">
                 <i className="fab fa-apple text-[11px]"></i> macOS .dmg
               </a>
               <span>•</span>
-              <a href={linuxZip.download_url} className="hover:text-primary transition font-medium no-underline flex items-center gap-1">
+              <a href={linuxZip.download_url} onClick={() => trackEvent("cad_download_clicked", { platform: "linux", installer_type: "zip", version: linuxZip.version || "v2.2.62", placement: "other_platforms" })} className="hover:text-primary transition font-medium no-underline flex items-center gap-1">
                 <i className="fab fa-linux text-[11px]"></i> Linux .zip
               </a>
             </div>

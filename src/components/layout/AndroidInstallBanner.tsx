@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useRegion } from "@/context/RegionContext";
+import { trackEvent } from "@/lib/analytics";
 import {
   ANDROID_BANNER_DISMISS_KEY,
   DISMISS_COOLDOWN_MS,
@@ -70,7 +71,10 @@ export default function AndroidInstallBanner() {
       <div className="pointer-events-auto max-w-lg mx-auto bg-[#0f2042]/95 dark:bg-zinc-900/95 backdrop-blur-md text-white rounded-2xl border border-[#c5a059]/35 shadow-2xl px-3 py-2 flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
         <button
           type="button"
-          onClick={() => persistCooldown(DISMISS_COOLDOWN_MS)}
+          onClick={() => {
+            trackEvent("android_app_banner_dismissed", { region: region || "unknown" });
+            persistCooldown(DISMISS_COOLDOWN_MS);
+          }}
           aria-label="Close Android app install banner"
           className="min-h-[44px] min-w-[44px] -ml-1.5 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
         >
@@ -104,7 +108,10 @@ export default function AndroidInstallBanner() {
           href={PLAY_STORE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => persistCooldown(DISMISS_COOLDOWN_MS)}
+          onClick={() => {
+            trackEvent("android_app_install_clicked", { source: "floating_banner", region: region || "unknown" });
+            persistCooldown(DISMISS_COOLDOWN_MS);
+          }}
           className="min-h-[44px] min-w-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#c5a059] to-[#b38e47] hover:from-[#d1ad65] hover:to-[#c5a059] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all no-underline shrink-0"
         >
           <i className="fab fa-google-play text-xs" aria-hidden="true"></i>

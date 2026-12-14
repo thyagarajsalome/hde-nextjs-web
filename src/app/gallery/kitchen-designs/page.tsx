@@ -15,6 +15,7 @@ import {
 } from '@/utils/indiaCostEstimator';
 import GalleryBOQBreakdown, { GalleryBOQItem } from '@/components/gallery/GalleryBOQBreakdown';
 import { useUser } from '@/context/UserContext';
+import { trackEvent } from '@/lib/analytics';
 
 const SHAPES: KitchenLayoutShape[] = ['L-Shape', 'U-Shape', 'Parallel', 'Straight', 'Island'];
 
@@ -105,6 +106,13 @@ export default function KitchenGalleryPage() {
       })
     );
     setActiveModalDesign(design);
+    trackEvent('gallery_design_inspected', {
+      gallery: 'kitchen',
+      design_id: design.id,
+      layout: design.layout_shape || 'L-Shape',
+      tier: resolved.tier,
+      sqft: resolved.areaSqFt,
+    });
 
     try {
       const full = await KitchenGalleryService.getDesignById(design.id);
@@ -144,6 +152,12 @@ export default function KitchenGalleryPage() {
   }, [calcResult]);
 
   const handleOpenCalculator = (design: KitchenDesign) => {
+    trackEvent('gallery_open_in_calculator', {
+      gallery: 'kitchen',
+      design_id: design.id,
+      tier: calcTier,
+      is_paid: isUserPaid,
+    });
     if (!isUserPaid) {
       router.push('/upgrade?calc=india-kitchen');
       return;
