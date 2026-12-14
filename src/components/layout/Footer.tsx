@@ -81,7 +81,7 @@ export default function Footer() {
             )}
           </div>
 
-          {/* Right Side: Official Android App Install Card */}
+          {/* Right Side: Compact Android App Install Button */}
           <div className="w-full md:w-auto flex flex-col items-center md:items-end justify-center shrink-0">
             <a
               href={PLAY_STORE_URL}
@@ -94,21 +94,11 @@ export default function Footer() {
                 })
               }
               aria-label="Get HDE Android App on Google Play"
-              className="min-h-[44px] inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#0f2042] hover:bg-[#1a3360] text-white shadow-sm hover:shadow-md transition-all no-underline border border-[#c5a059]/35 group"
+              className="inline-flex items-center justify-center gap-2 px-3 py-2 sm:px-3.5 sm:py-2 rounded-lg bg-[#0f2042] hover:bg-[#1a3360] text-white shadow-xs hover:shadow-sm transition-all no-underline border border-[#c5a059]/35 group text-xs font-bold whitespace-nowrap"
             >
-              <i className="fab fa-google-play text-xl text-[#c5a059] group-hover:scale-110 transition-transform" aria-hidden="true"></i>
-              <div className="text-left leading-tight">
-                <span className="block text-[10px] uppercase tracking-wider font-bold text-slate-300">
-                  Get it on
-                </span>
-                <span className="block text-sm font-extrabold text-white">
-                  Google Play
-                </span>
-              </div>
+              <i className="fab fa-google-play text-sm text-[#c5a059] group-hover:scale-105 transition-transform" aria-hidden="true"></i>
+              <span>Get on Google Play</span>
             </a>
-            <span className="text-[11px] text-gray-500 mt-1.5 font-medium">
-              Free Android App &bull; Calculators &amp; BOQ
-            </span>
           </div>
         </div>
 
