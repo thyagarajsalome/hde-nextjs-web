@@ -253,25 +253,6 @@ section {
   font-size: 1.5rem;
 }
 
-/* Hero */
-#home {
-  text-align: center;
-  padding: 5rem 1rem;
-  background-color: var(--card-background);
-}
-#home h1 {
-  font-size: 3rem;
-  color: var(--secondary-color);
-  max-width: 700px;
-  margin: 0 auto;
-}
-#home p {
-  font-size: 1.2rem;
-  max-width: 600px;
-  margin: 1.5rem auto 2.5rem;
-  line-height: 1.7;
-  color: #e5e5ea;
-}
 .cta-button {
   border: none;
   background: var(--primary-color);
@@ -795,9 +776,6 @@ select:focus {
   .hamburger {
     display: block;
     cursor: pointer;
-  }
-  #home h1 {
-    font-size: 2.5rem;
   }
   .faq-container {
     padding: 0 1rem;
