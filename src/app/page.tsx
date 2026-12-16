@@ -81,13 +81,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
+  const headerList = await headers();
+  const host = headerList.get("host")?.toLowerCase() || "";
+  const isUS = host.startsWith("us.") || host.includes("us.localhost");
+  const isDubai = host.startsWith("dubai.") || host.includes("dubai.localhost");
+  const initialRegion = isUS ? "US" : isDubai ? "AE" : "IN";
   const { data: banners } = await supabase.from('hero_banners').select('*').order('created_at', { ascending: false }).limit(2);
 
   return (
     <>
-      <h1 className="sr-only">Home Construction Cost Estimator &amp; Building Material Calculator</h1>
-      <Hero initialBanners={banners || []} />
-      <CalculatorFeature />
+      <Hero initialBanners={banners || []} initialRegion={initialRegion} />
+      <CalculatorFeature initialRegion={initialRegion} />
       <FAQ />
     </>
   );

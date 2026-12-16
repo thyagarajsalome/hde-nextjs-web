@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useUser } from "../../context/UserContext";
 import { useRegion } from "../../context/RegionContext";
+import { trackEvent } from "../../lib/analytics";
 
 type CalculatorType = "construction" | "india-emi" | "india-kitchen" | "india-bathroom" | "india-borewell" | "india-solar" | "interior" | "doors-windows" | "flooring" | "painting" | "plumbing" | "electrical" | "materials" | "usa-framing" | "usa-roofing" | "usa-accent-wall" | "usa-flooring" | "usa-plumbing" | "usa-electrical" | "usa-rent-vs-buy" | "usa-salary-calculator" | "usa-property-tax" | "usa-remodel-roi" | "usa-garden-bed" | "usa-interior-design" | "usa-kitchen-remodel" | "usa-bathroom-remodel" | "usa-home-addition" | "usa-swimming-pool" | "usa-pickleball-court" | "usa-outdoor-kitchen" | "usa-barndominium";
 
@@ -131,10 +132,21 @@ const CalculatorTabs: React.FC<CalculatorTabsProps> = ({ activeCalculator, setAc
     if (found && selectedCategory !== 'all' && found.category !== selectedCategory) {
       setSelectedCategory(found.category);
     }
+
+    trackEvent("calculator_tab_selected", {
+      calculator_id: id,
+      category: found?.category || selectedCategory,
+      region: region || "IN",
+      is_pro: Boolean(found && found.reqTier > 0 && !isUserPaid),
+    });
   };
 
   const handleCategorySelect = (catId: string) => {
     setSelectedCategory(catId);
+    trackEvent("calculator_category_selected", {
+      category: catId,
+      region: region || "IN",
+    });
     if (catId !== 'all') {
       const inCat = CALCULATORS.filter(c => c.category === catId);
       if (inCat.length > 0 && !inCat.some(c => c.id === activeCalculator)) {
@@ -177,12 +189,14 @@ const CalculatorTabs: React.FC<CalculatorTabsProps> = ({ activeCalculator, setAc
         <div className="flex items-center gap-2.5 w-full md:w-auto justify-end">
           <Link
             href="/upgrade#compare"
+            onClick={() => trackEvent("upgrade_cta_clicked", { source: "calculator_tabs_bar", cta: "compare_plans", region: region || "IN" })}
             className="text-xs font-bold text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-zinc-200 underline whitespace-nowrap"
           >
             Compare Plans
           </Link>
           <Link
             href="/upgrade"
+            onClick={() => trackEvent("upgrade_cta_clicked", { source: "calculator_tabs_bar", cta: isUserPaid ? "pro_active" : "go_pro", region: region || "IN" })}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-[#c5a059] hover:bg-[#b38e47] text-white shadow-xs hover:shadow-md transition-all no-underline shrink-0 cursor-pointer border border-[#b38e47]/30"
           >
             <i className="fas fa-crown text-[10px] text-white"></i>

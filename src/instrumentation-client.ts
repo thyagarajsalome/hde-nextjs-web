@@ -3,8 +3,12 @@ import posthog from 'posthog-js';
 const POSTHOG_KEY =
   process.env.NEXT_PUBLIC_POSTHOG_KEY ||
   'phc_pKcqbJSz6ofhnkBaBecx9RL4swXoC4pQKpjsi4ynnYER';
+const configuredHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;
+// Route through first-party /ingest reverse proxy unless a custom non-default host is configured
 const POSTHOG_HOST =
-  process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
+  configuredHost && !configuredHost.includes('us.i.posthog.com')
+    ? configuredHost
+    : '/ingest';
 
 if (
   typeof window !== 'undefined' &&

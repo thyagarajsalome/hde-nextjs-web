@@ -7,6 +7,7 @@ import { useRegion } from "../../context/RegionContext";
 import { useToast } from "../../context/ToastContext";
 import { supabase } from "../../config/supabaseClient";
 import { PRO_CALCULATOR_DETAILS } from "../../config/calculatorTiers";
+import { trackEvent } from "../../lib/analytics";
 
 interface ProCalculatorGateProps {
   calculatorId: string;
@@ -46,6 +47,13 @@ export const ProCalculatorGate: React.FC<ProCalculatorGateProps> = ({
   };
 
   const currentRegion = (region && ["US", "IN", "AE"].includes(region) ? region : "IN") as "US" | "IN" | "AE";
+
+  useEffect(() => {
+    trackEvent("pro_gate_viewed", {
+      calculator_id: calculatorId,
+      region: currentRegion,
+    });
+  }, [calculatorId, currentRegion]);
   
   let priceLabel = "₹199";
   let planId = "5_credits";
@@ -58,6 +66,11 @@ export const ProCalculatorGate: React.FC<ProCalculatorGateProps> = ({
   }
 
   const handleInstantCheckout = async () => {
+    trackEvent("pro_gate_checkout_clicked", {
+      calculator_id: calculatorId,
+      region: currentRegion,
+      plan_id: planId,
+    });
     if (!user) {
       showToast("Please sign in or create a free account to upgrade.", "info");
       const currentPath = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
@@ -182,6 +195,7 @@ export const ProCalculatorGate: React.FC<ProCalculatorGateProps> = ({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 max-w-lg mx-auto">
           <Link
             href={`/upgrade?calc=${calculatorId}`}
+            onClick={() => trackEvent("pro_gate_upgrade_link_clicked", { calculator_id: calculatorId, region: currentRegion })}
             className="w-full sm:flex-1 py-4 px-6 rounded-2xl bg-[#c5a059] hover:bg-[#b38e47] text-white font-black text-sm uppercase tracking-wider shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 transform hover:-translate-y-0.5 cursor-pointer no-underline"
           >
             <i className="fas fa-credit-card text-xs"></i>
@@ -228,7 +242,13 @@ export const ProCalculatorGate: React.FC<ProCalculatorGateProps> = ({
           {onSwitchToFree && (
             <button
               type="button"
-              onClick={onSwitchToFree}
+              onClick={() => {
+                trackEvent("pro_gate_switch_to_free", {
+                  calculator_id: calculatorId,
+                  region: currentRegion,
+                });
+                onSwitchToFree();
+              }}
               className="font-bold text-gray-500 hover:text-gray-800 dark:text-zinc-400 dark:hover:text-zinc-200 underline cursor-pointer"
             >
               ← Use 100% Free Civil Construction Calculators
