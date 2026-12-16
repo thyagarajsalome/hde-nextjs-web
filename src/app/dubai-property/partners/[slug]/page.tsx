@@ -96,7 +96,7 @@ export default async function DubaiPartnerSlugPage({ params }: { params: Promise
   const otherGuideSlugs = B2B_GUIDE_SLUGS.filter((s) => s !== slug).slice(0, 4);
 
   return (
-    <main className="min-h-screen bg-[#f8fafc] dark:bg-zinc-950 pb-20">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-zinc-950 pb-16">
       <Script
         id="breadcrumb-schema"
         type="application/ld+json"
@@ -117,20 +117,20 @@ export default async function DubaiPartnerSlugPage({ params }: { params: Promise
           <span>/</span>
           <Link href="/dubai-property/partners" className="hover:text-[#c5a059] transition-colors">Partner Network</Link>
           <span>/</span>
-          <span className="text-gray-900 dark:text-white font-medium truncate max-w-xs sm:max-w-md">
+          <span className="text-gray-900 dark:text-white font-medium truncate min-w-0 max-w-full sm:max-w-md">
             {item.areaName || item.badge}
           </span>
         </div>
       </div>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#fcfbf7] to-[#f6f8fb] dark:from-zinc-900 dark:via-zinc-900/90 dark:to-zinc-950 border-b border-[#c5a059]/20 dark:border-zinc-800 py-14 sm:py-18 px-4 sm:px-6">
+      <section className="relative overflow-clip bg-gradient-to-b from-white via-[#fcfbf7] to-[#f6f8fb] dark:from-zinc-900 dark:via-zinc-900/90 dark:to-zinc-950 border-b border-[#c5a059]/20 dark:border-zinc-800 pt-12 pb-16 sm:pt-16 sm:pb-20 px-4 sm:px-6">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-[#c5a059]/10 rounded-full blur-3xl pointer-events-none -z-10" />
 
         <div className="max-w-5xl mx-auto text-center">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-zinc-900 border border-[#c5a059]/40 shadow-xs mb-5">
-            <span className="w-2 h-2 rounded-full bg-[#c5a059] animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-zinc-900 border border-[#c5a059]/40 shadow-xs mb-5 max-w-full">
+            <span className="w-2 h-2 rounded-full bg-[#c5a059] animate-pulse shrink-0" />
             <span className="text-xs font-semibold tracking-wide text-[#0f2042] dark:text-[#c5a059]">
               {item.badge}
             </span>
@@ -147,25 +147,25 @@ export default async function DubaiPartnerSlugPage({ params }: { params: Promise
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             <a
               href="#register-form"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0f2042] text-white hover:bg-[#1a365d] dark:bg-[#c5a059] dark:text-[#0f2042] dark:hover:bg-[#d4b36b] font-semibold text-sm transition-all shadow-md hover:shadow-lg"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#0f2042] text-white hover:bg-[#1a365d] dark:bg-[#c5a059] dark:text-[#0f2042] dark:hover:bg-[#d4b36b] font-semibold text-sm transition-all shadow-md hover:shadow-lg no-underline"
             >
-              <i className="fas fa-file-contract text-xs" />
+              <i className="fas fa-file-contract text-xs" aria-hidden="true" />
               <span>Apply for {item.areaName ? `${item.areaName} Desk` : 'Specialist Desk'}</span>
             </a>
             {item.areaSlug && (
               <Link
                 href={`/dubai-property/areas/${item.areaSlug}`}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700 font-semibold text-sm transition-all shadow-xs"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700 font-semibold text-sm transition-all shadow-xs no-underline"
               >
-                <i className="fas fa-compass text-xs text-[#c5a059]" />
+                <i className="fas fa-compass text-xs text-[#c5a059]" aria-hidden="true" />
                 <span>View {item.areaName} Buyer Guide</span>
               </Link>
             )}
             <Link
               href="/dubai-property/calculator"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700 font-semibold text-sm transition-all shadow-xs"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700 font-semibold text-sm transition-all shadow-xs no-underline"
             >
-              <i className="fas fa-calculator text-xs text-[#c5a059]" />
+              <i className="fas fa-calculator text-xs text-[#c5a059]" aria-hidden="true" />
               <span>DLD Buying Cost Calculator</span>
             </Link>
           </div>
@@ -174,31 +174,38 @@ export default async function DubaiPartnerSlugPage({ params }: { params: Promise
 
       {/* Key Metrics Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-8 relative z-10">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {item.stats.map((st, idx) => (
-            <div
-              key={idx}
-              className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200/80 dark:border-zinc-800 shadow-sm text-center"
-            >
-              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                {st.label}
-              </p>
-              <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-[#0f2042] dark:text-[#c5a059]">
-                {st.value}
-              </p>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 font-medium">
-                {st.sub}
-              </p>
-            </div>
-          ))}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+          {item.stats.map((st, idx) => {
+            const isLongMetric = st.value.length > 18;
+            return (
+              <div
+                key={idx}
+                className="min-w-0 h-full p-4 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200/80 dark:border-zinc-800 shadow-sm text-center flex flex-col justify-between gap-2"
+              >
+                <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  {st.label}
+                </p>
+                <p
+                  className={`font-extrabold text-[#0f2042] dark:text-[#c5a059] break-words ${
+                    isLongMetric ? 'text-base sm:text-lg leading-snug' : 'text-xl sm:text-2xl leading-tight'
+                  }`}
+                >
+                  {st.value}
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                  {st.sub}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </section>
 
       {/* Main Content & Market Intelligence */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-14">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Market Intelligence & Demographic Profile */}
-          <div className="lg:col-span-7 space-y-8">
+          <div className="lg:col-span-7 min-w-0 space-y-8">
             {/* Overview Card */}
             <div className="bg-white dark:bg-zinc-900 rounded-2xl p-6 sm:p-8 border border-gray-200 dark:border-zinc-800 shadow-xs">
               <h2 className="text-2xl font-bold text-[#0f2042] dark:text-white flex items-center gap-2.5">
@@ -278,9 +285,9 @@ export default async function DubaiPartnerSlugPage({ params }: { params: Promise
           </div>
 
           {/* Right Column: Embedded Registration Form */}
-          <div className="lg:col-span-5" id="register-form">
-            <div className="sticky top-24">
-              <div className="bg-white dark:bg-zinc-900 rounded-2xl p-6 sm:p-7 border-2 border-[#c5a059]/30 dark:border-zinc-800 shadow-lg">
+          <div className="lg:col-span-5 min-w-0" id="register-form">
+            <div className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto overscroll-contain rounded-2xl">
+              <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 border-2 border-[#c5a059]/30 dark:border-zinc-800 shadow-lg">
                 <div className="mb-5 pb-4 border-b border-gray-200 dark:border-zinc-800">
                   <div className="inline-block px-3 py-1 rounded-full bg-[#0f2042]/5 dark:bg-[#c5a059]/10 text-[#0f2042] dark:text-[#c5a059] text-xs font-semibold mb-2">
                     Official RERA Broker Portal
@@ -316,15 +323,17 @@ export default async function DubaiPartnerSlugPage({ params }: { params: Promise
           {item.faqs.map((faq, fIdx) => (
             <div
               key={fIdx}
-              className="bg-white dark:bg-zinc-900 rounded-2xl p-6 border border-gray-200 dark:border-zinc-800 shadow-xs"
+              className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 border border-gray-200 dark:border-zinc-800 shadow-xs flex items-start gap-3.5"
             >
-              <h3 className="text-base sm:text-lg font-bold text-[#0f2042] dark:text-white flex items-start gap-3">
-                <i className="fas fa-circle-question text-[#c5a059] mt-1 text-sm" />
-                <span>{faq.question}</span>
-              </h3>
-              <p className="mt-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed pl-7">
-                {faq.answer}
-              </p>
+              <i className="fas fa-circle-question text-[#c5a059] mt-1 text-sm shrink-0" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base sm:text-lg font-bold text-[#0f2042] dark:text-white leading-snug">
+                  {faq.question}
+                </h3>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                  {faq.answer}
+                </p>
+              </div>
             </div>
           ))}
         </div>
@@ -341,14 +350,14 @@ export default async function DubaiPartnerSlugPage({ params }: { params: Promise
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(175px,1fr))] gap-3 items-stretch">
           {otherAreaSlugs.map((s) => {
             const other = ALL_PARTNER_SEO_PAGES[s];
             return (
               <Link
                 key={s}
                 href={`/dubai-property/partners/${s}`}
-                className="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 hover:border-[#c5a059] dark:hover:border-[#c5a059] hover:shadow-xs transition-all group"
+                className="min-w-0 flex flex-col justify-between p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 hover:border-[#c5a059] dark:hover:border-[#c5a059] hover:shadow-xs transition-all group no-underline"
               >
                 <p className="text-xs font-bold text-gray-900 dark:text-white group-hover:text-[#c5a059] transition-colors">
                   {other.areaName} Desk
@@ -402,6 +411,6 @@ export default async function DubaiPartnerSlugPage({ params }: { params: Promise
           </p>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

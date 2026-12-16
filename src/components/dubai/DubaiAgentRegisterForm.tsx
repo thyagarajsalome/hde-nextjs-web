@@ -528,12 +528,12 @@ export default function DubaiAgentRegisterForm({
   // STEP 1: If no tier is selected yet, show the 2 Partnership Tier Comparison Cards
   if (selectedTier === null) {
     return (
-      <div id="partner-tier-selector" className="max-w-4xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-10">
+      <div id="partner-tier-selector" className="partner-form-container max-w-4xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-6">
           <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-[#c5a059]/15 text-[#916d28] dark:text-[#d4af37] border border-[#c5a059]/30 mb-3">
             Step 1 of 2 &bull; Select Partnership Model
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0f2042] dark:text-zinc-100 mb-3">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#0f2042] dark:text-zinc-100 mb-2">
             Choose Your Partnership Tier
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
@@ -541,9 +541,9 @@ export default function DubaiAgentRegisterForm({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <div className="partner-tier-grid items-stretch">
           {/* Standard Partner Card */}
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-6 sm:p-7 flex flex-col justify-between shadow-xs hover:shadow-md transition-all">
+          <div className="min-w-0 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/80 dark:border-zinc-800 p-5 sm:p-6 flex flex-col justify-between shadow-xs hover:shadow-md transition-all">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-800 px-3 py-1 rounded-full">
@@ -606,7 +606,7 @@ export default function DubaiAgentRegisterForm({
           </div>
 
           {/* Pro Partner Card (Featured) */}
-          <div className="bg-gradient-to-b from-white to-[#faf7f0] dark:from-zinc-900 dark:to-zinc-900/90 rounded-2xl border-2 border-[#c5a059] p-6 sm:p-7 flex flex-col justify-between shadow-lg relative overflow-hidden group">
+          <div className="min-w-0 bg-gradient-to-b from-white to-[#faf7f0] dark:from-zinc-900 dark:to-zinc-900/90 rounded-2xl border-2 border-[#c5a059] p-5 sm:p-6 flex flex-col justify-between shadow-lg relative overflow-clip group">
             {/* Gold Top Banner */}
             <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-[#0f2042] via-[#c5a059] to-[#0f2042] text-white py-1 px-3 text-center text-[10px] font-black uppercase tracking-widest shadow-xs">
               ⭐ Recommended &bull; Maximum Deal Conversion
@@ -710,22 +710,22 @@ export default function DubaiAgentRegisterForm({
 
   // STEP 2: The broker selected a tier, so we reveal the application form
   return (
-    <div id="partner-application-form" className="bg-white dark:bg-zinc-900 rounded-2xl shadow-md border border-slate-200/90 dark:border-zinc-800 p-6 sm:p-8 max-w-4xl mx-auto relative overflow-hidden">
+    <div id="partner-application-form" className="partner-form-container bg-white dark:bg-zinc-900 rounded-2xl shadow-md border border-slate-200/90 dark:border-zinc-800 p-5 sm:p-6 max-w-4xl mx-auto relative overflow-clip">
       {/* Signature HDE Gold & Navy Gradient Top Accent Bar */}
       <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#0f2042] via-[#c5a059] to-[#0f2042]"></div>
 
-      <div className="mb-8 pb-5 border-b border-slate-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-zinc-800 p-1.5 border border-[#c5a059]/30 flex items-center justify-center shrink-0 shadow-xs">
+      <div className="mb-6 pb-4 border-b border-slate-100 dark:border-zinc-800 partner-header-row">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-slate-50 dark:bg-zinc-800 p-1.5 border border-[#c5a059]/30 flex items-center justify-center shrink-0 shadow-xs">
             <img src="/bg-logo.png" alt="HDE Logo" className="w-full h-full object-contain" />
           </div>
-          <div>
-            <div className="flex items-center gap-2 mb-0.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#c5a059]">HDE Partner Network</span>
               <span className="text-slate-300 dark:text-zinc-600">•</span>
               <span className="text-[11px] font-semibold text-slate-500">Step 2 of 2: Verification</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#0f2042] dark:text-zinc-100 tracking-tight">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#0f2042] dark:text-zinc-100 tracking-tight">
               RERA Broker Application
             </h2>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
@@ -737,29 +737,29 @@ export default function DubaiAgentRegisterForm({
         <button
           type="button"
           onClick={() => setSelectedTier(null)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-bold self-start sm:self-auto shrink-0 border border-slate-300 dark:border-zinc-700 transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-bold self-start shrink-0 border border-slate-300 dark:border-zinc-700 transition cursor-pointer"
         >
           <i className="fas fa-arrow-left text-[10px] text-[#c5a059]"></i>
           <span>Change Plan</span>
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-5">
         {/* Active Selected Tier Summary Bar */}
-        <div className="bg-gradient-to-r from-slate-50 via-[#fcfbf7] to-[#c5a059]/10 dark:from-zinc-800 dark:via-zinc-800/80 dark:to-zinc-800/40 p-4 rounded-2xl border-2 border-[#c5a059]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-black border ${
+        <div className="bg-gradient-to-r from-slate-50 via-[#fcfbf7] to-[#c5a059]/10 dark:from-zinc-800 dark:via-zinc-800/80 dark:to-zinc-800/40 p-4 rounded-2xl border-2 border-[#c5a059]/40 partner-header-row shadow-xs">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-black border shrink-0 ${
               formData.tier === "pro"
                 ? "bg-gradient-to-br from-[#0f2042] to-[#1a3360] text-[#c5a059] border-[#c5a059]/50"
                 : "bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border-slate-300 dark:border-zinc-700"
             }`}>
               {formData.tier === "pro" ? <i className="fas fa-crown text-[#c5a059]"></i> : <i className="fas fa-user-check"></i>}
             </div>
-            <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#916d28] dark:text-[#d4af37]">
+            <div className="min-w-0">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#916d28] dark:text-[#d4af37] block">
                 Selected Membership Plan
               </span>
-              <h3 className="text-sm sm:text-base font-extrabold text-[#0f2042] dark:text-zinc-100 flex items-center gap-2">
+              <h3 className="text-sm font-extrabold text-[#0f2042] dark:text-zinc-100 flex items-center gap-2 flex-wrap">
                 <span>{formData.tier === "pro" ? "Pro Partner (AED 199 / Year)" : "Standard Partner (Free Forever)"}</span>
                 {formData.tier === "pro" && (
                   <span className="text-[10px] bg-gradient-to-r from-[#0f2042] to-[#1a3360] text-[#c5a059] font-bold px-2 py-0.5 rounded-full border border-[#c5a059]/40">
@@ -773,7 +773,7 @@ export default function DubaiAgentRegisterForm({
           <button
             type="button"
             onClick={() => setSelectedTier(null)}
-            className="text-xs font-bold text-slate-600 dark:text-zinc-300 hover:text-[#0f2042] dark:hover:text-[#c5a059] flex items-center gap-1.5 py-1.5 px-3 rounded-lg border border-slate-300 dark:border-zinc-700 hover:border-[#c5a059] bg-white dark:bg-zinc-900 transition self-start sm:self-auto cursor-pointer"
+            className="text-xs font-bold text-slate-600 dark:text-zinc-300 hover:text-[#0f2042] dark:hover:text-[#c5a059] flex items-center gap-1.5 py-2 px-3 rounded-lg border border-slate-300 dark:border-zinc-700 hover:border-[#c5a059] bg-white dark:bg-zinc-900 transition self-start shrink-0 cursor-pointer"
           >
             <i className="fas fa-sync-alt text-[10px]"></i>
             <span>Switch to {formData.tier === "pro" ? "Standard (Free)" : "Pro (AED 199)"}</span>
@@ -781,7 +781,7 @@ export default function DubaiAgentRegisterForm({
         </div>
 
         {/* Row 1: Broker Name & Agency */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="partner-two-col-grid">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-300 mb-1.5">
               Broker Full Name <span className="text-red-500">*</span>
@@ -854,7 +854,7 @@ export default function DubaiAgentRegisterForm({
             </a>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="partner-two-col-grid">
             {/* BRN Input */}
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -959,7 +959,7 @@ export default function DubaiAgentRegisterForm({
         </div>
 
         {/* Row 3: Contact Channels */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="partner-three-col-grid">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-300 mb-1.5">
               Business Email <span className="text-red-500">*</span>
@@ -1028,7 +1028,7 @@ export default function DubaiAgentRegisterForm({
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-300 mb-2">
             Property Specialties (Select all that apply)
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="partner-two-col-grid !gap-2">
             {SPECIALTY_OPTIONS.map(spec => {
               const selected = formData.specialties.includes(spec);
               return (
@@ -1087,7 +1087,7 @@ export default function DubaiAgentRegisterForm({
             </div>
           </div>
           
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5">
+          <div className="partner-areas-grid">
             {DUBAI_AREAS.map(area => {
               const selected = formData.focusAreas.includes(area.name);
               return (
@@ -1158,7 +1158,7 @@ export default function DubaiAgentRegisterForm({
           </label>
 
           {/* Security & Trust Credentials Badges */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200/60 dark:border-zinc-700/60 text-[11px] text-slate-500 dark:text-zinc-400">
+          <div className="partner-trust-grid pt-2 border-t border-slate-200/60 dark:border-zinc-700/60 text-[11px] text-slate-500 dark:text-zinc-400">
             <span className="flex items-center gap-1.5">
               <i className="fas fa-lock text-emerald-600"></i>
               <span>256-Bit SSL Encrypted</span>
