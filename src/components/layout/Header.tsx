@@ -27,6 +27,7 @@ const Header = () => {
 
   const currentRegion = REGIONS.find(r => r.code === region) || REGIONS[0];
   const isDubaiRoute = pathname.includes('/dubai-property');
+  const isUsRoute = pathname.startsWith('/real-estate') || pathname.startsWith('/flooring-visualizer');
   const isAdmin = Boolean(
     (user && user.email?.toLowerCase() === 'thyagaraja1983@gmail.com') ||
     isDeveloper
@@ -93,8 +94,8 @@ const Header = () => {
     navigate.push("/");
   };
 
-  // Determine active region for display
-  const activeRegion = isDubaiRoute ? REGIONS[2] : currentRegion;
+  // Determine active region for display (ensure SSR crawlers on US/Dubai routes see matching nav)
+  const activeRegion = isDubaiRoute ? REGIONS[2] : region ? currentRegion : isUsRoute ? REGIONS[1] : REGIONS[0];
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-gray-100 dark:border-zinc-800 shadow-sm transition-colors duration-200">

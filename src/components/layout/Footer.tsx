@@ -148,6 +148,12 @@ export default function Footer() {
               <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500">
                 <Link href="/real-estate" prefetch={false} className="hover:text-primary font-bold text-primary">All USA Calculators</Link>
                 <span>&bull;</span>
+                {isUSRoute || isUSSubdomain ? (
+                  <Link href="/flooring-visualizer" prefetch={false} className="hover:text-primary font-semibold">Flooring Visualizer</Link>
+                ) : (
+                  <a href="https://us.homedesignenglish.com/flooring-visualizer" className="hover:text-primary font-semibold">Flooring Visualizer</a>
+                )}
+                <span>&bull;</span>
                 <Link href="/real-estate/texas" prefetch={false} className="hover:text-primary font-semibold">Texas Hub</Link>
                 <span>&bull;</span>
                 <Link href="/real-estate/florida" prefetch={false} className="hover:text-primary font-semibold">Florida Hub</Link>

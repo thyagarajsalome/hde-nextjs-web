@@ -936,6 +936,29 @@ export default async function RealEstateToolPage({ params }: PageProps) {
         <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-8 text-center">
           More Real Estate Tools for {location.city_name}, {location.state_name}
         </h2>
+        <div className="mb-6">
+          <a
+            href="/flooring-visualizer"
+            className="bg-white p-5 rounded-2xl shadow-sm border border-[#c5a059]/40 hover:shadow-md hover:border-[#c5a059] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 group no-underline"
+          >
+            <div className="flex items-start sm:items-center gap-3.5">
+              <span className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-[#c5a059] flex items-center justify-center text-lg shrink-0">
+                <i className="fas fa-layer-group"></i>
+              </span>
+              <div>
+                <span className="font-bold text-slate-900 group-hover:text-primary-600 transition-colors text-sm sm:text-base block">
+                  Interactive USA Flooring Visualizer (Living Room &amp; Kitchen)
+                </span>
+                <span className="text-xs text-slate-600">
+                  Preview Honey Oak Hardwood, Weathered LVP, Porcelain Tile &amp; Carpet in {location.city_name} rooms
+                </span>
+              </div>
+            </div>
+            <span className="text-xs font-bold text-[#0f2042] bg-slate-100 group-hover:bg-[#c5a059] group-hover:text-white px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap shrink-0 self-start sm:self-center">
+              Launch Visualizer &rarr;
+            </span>
+          </a>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-8">
           {ALL_TOOLS.filter(t => t.id !== toolType).map(tool => (
             <a 

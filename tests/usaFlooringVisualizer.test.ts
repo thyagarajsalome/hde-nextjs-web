@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   BASE_FLOOR_KEY,
@@ -39,5 +41,22 @@ describe("USA Flooring Visualizer Config & Cloudflare R2 Assets", () => {
         );
       });
     });
+  });
+
+  it("renders SSR content and structured JSON-LD schema without blocking behind a client spinner", () => {
+    const routeSrc = fs.readFileSync(
+      path.resolve(__dirname, "../src/app/flooring-visualizer/page.tsx"),
+      "utf-8"
+    );
+    const clientSrc = fs.readFileSync(
+      path.resolve(__dirname, "../src/components/usa/FlooringVisualizerPageClient.tsx"),
+      "utf-8"
+    );
+
+    expect(routeSrc).toContain("initialIsUS={isUS}");
+    expect(routeSrc).toContain("FAQPage");
+    expect(routeSrc).toContain("WebApplication");
+    expect(clientSrc).toContain("isReady ? region === \"US\" : initialIsUS");
+    expect(clientSrc).not.toContain("if (!isReady)");
   });
 });

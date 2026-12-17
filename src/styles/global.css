@@ -1148,4 +1148,118 @@ select {
     align-items: center;
     justify-content: space-between;
   }
+}
+
+/* Responsive Flooring Comparison Table & Accessible FAQ Accordion */
+.flooring-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.flooring-comparison-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  --label-1: "Material";
+  --label-2: "Installed Cost (2026)";
+  --label-3: "Best Rooms";
+  --label-4: "Key Pros";
+  --label-5: "Lifespan";
+}
+
+.flooring-comparison-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.flooring-comparison-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: #ffffff;
+}
+
+@container (width < 600px) {
+  .flooring-comparison-table,
+  .flooring-comparison-table thead,
+  .flooring-comparison-table tbody,
+  .flooring-comparison-table tr,
+  .flooring-comparison-table th,
+  .flooring-comparison-table td {
+    display: block;
+  }
+
+  .flooring-comparison-table thead {
+    display: none;
+  }
+
+  .flooring-comparison-table tbody tr {
+    margin-block-end: 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    overflow: clip;
+    background: #ffffff;
+  }
+
+  .flooring-comparison-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .flooring-comparison-table td::before {
+    font-weight: 700;
+    color: #0f2042;
+  }
+
+  .flooring-comparison-table td:nth-child(2)::before {
+    content: var(--label-2) ": ";
+  }
+
+  .flooring-comparison-table td:nth-child(3)::before {
+    content: var(--label-3) ": ";
+  }
+
+  .flooring-comparison-table td:nth-child(4)::before {
+    content: var(--label-4) ": ";
+  }
+
+  .flooring-comparison-table td:nth-child(5)::before {
+    content: var(--label-5) ": ";
+  }
+}
+
+.flooring-faq summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75ch;
+  cursor: pointer;
+}
+
+.flooring-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.flooring-faq summary::before {
+  content: "";
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  flex-shrink: 0;
+  border-inline-end: 2px solid #c5a059;
+  border-block-end: 2px solid #c5a059;
+  transform: rotate(-45deg);
+}
+
+.flooring-faq details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flooring-faq summary::before {
+    transition: transform 0.2s ease;
+  }
 }
