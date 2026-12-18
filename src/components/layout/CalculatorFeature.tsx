@@ -60,7 +60,7 @@ const USAPickleballCalculator = dynamic(() => import("@/features/construction/US
 const USAOutdoorKitchenCalculator = dynamic(() => import("@/features/construction/USAOutdoorKitchenCalculator"), { loading });
 const USABarndominiumCalculator = dynamic(() => import("@/features/construction/USABarndominiumCalculator"), { loading });
 
-const DubaiPropertyCalculatorPage = dynamic(() => import("@/app/dubai-property/calculator/page"), { loading });
+const DubaiPropertyCalculatorView = dynamic(() => import("@/components/dubai/DubaiPropertyCalculatorView"), { loading });
 
 type CalculatorType =
   | "construction"
@@ -330,7 +330,7 @@ export default function CalculatorFeature({
         onChangeCapture={() => trackFirstCalculatorInteraction("dubai-property")}
         onClickCapture={() => trackFirstCalculatorInteraction("dubai-property")}
       >
-        <DubaiPropertyCalculatorPage />
+        <DubaiPropertyCalculatorView />
 
         {/* Popular Dubai Areas Section with id="areas" */}
         <section id="areas" className="mt-16 pt-12 border-t border-gray-200 dark:border-zinc-800">
@@ -346,6 +346,33 @@ export default function CalculatorFeature({
             </p>
           </div>
           <DubaiAreaList areas={DUBAI_AREAS} />
+
+          {/* Essential 2026 Dubai Research Guides */}
+          <div className="mt-10 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl p-6 shadow-xs">
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-zinc-100 mb-3">
+              2026 Dubai Property &amp; Investment Guides
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <Link href="/blog/true-cost-of-buying-property-in-dubai-2026" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                True Cost of Buying Property in Dubai (DLD &amp; Closing Fees) &rarr;
+              </Link>
+              <Link href="/blog/dubai-golden-visa-property-investment-rules-2026" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                UAE 10-Year Golden Visa Property Rules (AED 2M Guide) &rarr;
+              </Link>
+              <Link href="/blog/best-dubai-areas-rental-yield-roi-2026" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Best Dubai Communities for Net Rental Yield &amp; ROI &rarr;
+              </Link>
+              <Link href="/blog/off-plan-vs-ready-property-dubai-2026" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Off-Plan vs. Ready Property in Dubai: Payment Plans &amp; Risk &rarr;
+              </Link>
+              <Link href="/blog/dubai-mortgage-eligibility-expat-non-resident-2026" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Dubai Mortgage Eligibility, LTV &amp; Rates for Expats &rarr;
+              </Link>
+              <Link href="/dubai-property/partners" className="p-3.5 rounded-xl bg-[#0f2042] hover:bg-[#1a3360] border border-[#c5a059]/40 font-semibold text-white transition-colors no-underline">
+                Browse Verified RERA Partner Broker Directory &rarr;
+              </Link>
+            </div>
+          </div>
 
           <div className="mt-8 text-center">
             <Link

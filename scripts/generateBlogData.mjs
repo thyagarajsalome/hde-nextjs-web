@@ -29,6 +29,10 @@ const US_SLUGS = new Set([
 
 const AE_SLUGS = new Set([
   'true-cost-of-buying-property-in-dubai-2026',
+  'dubai-golden-visa-property-investment-rules-2026',
+  'best-dubai-areas-rental-yield-roi-2026',
+  'off-plan-vs-ready-property-dubai-2026',
+  'dubai-mortgage-eligibility-expat-non-resident-2026',
 ]);
 
 function normalizeRegion(slug, rawRegion, content) {

@@ -11,8 +11,10 @@ export default function Footer() {
   const { region } = useRegion();
   const pathname = usePathname() || "";
   const isUSSubdomain = typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('us.');
+  const isDubaiSubdomain = typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('dubai.');
   const isUSRoute = region === 'US' || isUSSubdomain || pathname.includes('/real-estate/') || ['texas', 'california', 'new-york', 'florida', 'illinois', 'arizona', 'washington', 'pennsylvania', 'north-carolina'].some(state => pathname.includes(state));
   const isDubaiRoute = pathname.includes('/dubai-property');
+  const isDubaiMode = region === 'AE' || isDubaiSubdomain || isDubaiRoute;
 
   return (
     <footer className="footer bg-white border-t border-gray-100 pt-8 pb-4">
@@ -40,7 +42,7 @@ export default function Footer() {
               <Link href="/plans" className="text-primary font-semibold hover:underline">House Plans Guide</Link>
               <span className="text-gray-300">|</span>
               <Link href="/blog" className="text-gray-500 hover:text-primary transition-colors no-underline">Blog & Guides</Link>
-              {!isUSRoute && (
+              {!isUSRoute && !isDubaiMode && (
                 <>
                   <span className="text-gray-300">|</span>
                   <Link href="/land-converter" className="text-gray-500 hover:text-primary transition-colors no-underline">Land Area Converter</Link>
@@ -69,7 +71,7 @@ export default function Footer() {
             </div>
 
             {/* Real Estate Quick Links (India Mode Only) */}
-            {!isUSRoute && !isDubaiRoute && (
+            {!isUSRoute && !isDubaiMode && (
               <div className="flex flex-wrap justify-center md:justify-start items-center gap-x-3 gap-y-1 text-xs font-medium pt-1 text-gray-500">
                 <span className="text-gray-400 font-semibold uppercase tracking-wider">Real Estate:</span>
                 <Link href="/bangalore/properties" className="text-primary hover:underline font-semibold">Bangalore Properties</Link>
@@ -106,7 +108,7 @@ export default function Footer() {
         <div className="border-t border-gray-100 pt-5 mt-4 mb-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
             {/* India Real Estate & Construction (Only in India Mode) */}
-            {!isUSRoute && !isUSSubdomain && (
+            {!isUSRoute && !isUSSubdomain && !isDubaiMode && (
               <div className="space-y-2">
                 <p className="font-bold text-gray-900 uppercase text-[11px] tracking-wider flex items-center gap-1.5">
                   <span>🇮🇳</span>
@@ -139,70 +141,82 @@ export default function Footer() {
               </div>
             )}
 
-            {/* USA Real Estate Calculators */}
-            <div className="space-y-2">
-              <p className="font-bold text-gray-900 uppercase text-[11px] tracking-wider flex items-center gap-1.5">
-                <span>🇺🇸</span>
-                <span>USA Real Estate Tools</span>
-              </p>
-              <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500">
-                <Link href="/real-estate" prefetch={false} className="hover:text-primary font-bold text-primary">All USA Calculators</Link>
-                <span>&bull;</span>
-                {isUSRoute || isUSSubdomain ? (
-                  <Link href="/flooring-visualizer" prefetch={false} className="hover:text-primary font-semibold">Flooring Visualizer</Link>
-                ) : (
-                  <a href="https://us.homedesignenglish.com/flooring-visualizer" className="hover:text-primary font-semibold">Flooring Visualizer</a>
-                )}
-                <span>&bull;</span>
-                <Link href="/real-estate/texas" prefetch={false} className="hover:text-primary font-semibold">Texas Hub</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/florida" prefetch={false} className="hover:text-primary font-semibold">Florida Hub</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/california" prefetch={false} className="hover:text-primary font-semibold">California Hub</Link>
+            {/* USA Real Estate Calculators (Hidden on Dubai Mode) */}
+            {!isDubaiMode && (
+              <div className="space-y-2">
+                <p className="font-bold text-gray-900 uppercase text-[11px] tracking-wider flex items-center gap-1.5">
+                  <span>🇺🇸</span>
+                  <span>USA Real Estate Tools</span>
+                </p>
+                <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500">
+                  <Link href="/real-estate" prefetch={false} className="hover:text-primary font-bold text-primary">All USA Calculators</Link>
+                  <span>&bull;</span>
+                  {isUSRoute || isUSSubdomain ? (
+                    <Link href="/flooring-visualizer" prefetch={false} className="hover:text-primary font-semibold">Flooring Visualizer</Link>
+                  ) : (
+                    <a href="https://us.homedesignenglish.com/flooring-visualizer" className="hover:text-primary font-semibold">Flooring Visualizer</a>
+                  )}
+                  <span>&bull;</span>
+                  <Link href="/real-estate/texas" prefetch={false} className="hover:text-primary font-semibold">Texas Hub</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/florida" prefetch={false} className="hover:text-primary font-semibold">Florida Hub</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/california" prefetch={false} className="hover:text-primary font-semibold">California Hub</Link>
+                </div>
+                <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500 pt-1">
+                  <Link href="/real-estate/rent-vs-buy-in-austin-texas" prefetch={false} className="hover:text-primary transition-colors">Austin</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/property-tax-in-dallas-texas" prefetch={false} className="hover:text-primary transition-colors">Dallas</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/salary-needed-to-buy-in-houston-texas" prefetch={false} className="hover:text-primary transition-colors">Houston</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/rent-vs-buy-in-los-angeles-california" prefetch={false} className="hover:text-primary transition-colors">Los Angeles</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/property-tax-in-chicago-illinois" prefetch={false} className="hover:text-primary transition-colors">Chicago</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/salary-needed-to-buy-in-miami-florida" prefetch={false} className="hover:text-primary transition-colors">Miami</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/rent-vs-buy-in-seattle-washington" prefetch={false} className="hover:text-primary transition-colors">Seattle</Link>
+                </div>
+                <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500 pt-1">
+                  <Link href="/real-estate/barndominium-cost-in-dallas-texas" prefetch={false} className="hover:text-primary transition-colors">Barndominium Dallas</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/kitchen-remodel-in-austin-texas" prefetch={false} className="hover:text-primary transition-colors">Kitchen Austin</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/swimming-pool-cost-in-miami-florida" prefetch={false} className="hover:text-primary transition-colors">Pool Miami</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/home-addition-in-los-angeles-california" prefetch={false} className="hover:text-primary transition-colors">Addition LA</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/pickleball-court-cost-in-phoenix-arizona" prefetch={false} className="hover:text-primary transition-colors">Pickleball Phoenix</Link>
+                  <span>&bull;</span>
+                  <Link href="/real-estate/outdoor-kitchen-cost-in-tampa-florida" prefetch={false} className="hover:text-primary transition-colors">Outdoor Kitchen Tampa</Link>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500 pt-1">
-                <Link href="/real-estate/rent-vs-buy-in-austin-texas" prefetch={false} className="hover:text-primary transition-colors">Austin</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/property-tax-in-dallas-texas" prefetch={false} className="hover:text-primary transition-colors">Dallas</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/salary-needed-to-buy-in-houston-texas" prefetch={false} className="hover:text-primary transition-colors">Houston</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/rent-vs-buy-in-los-angeles-california" prefetch={false} className="hover:text-primary transition-colors">Los Angeles</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/property-tax-in-chicago-illinois" prefetch={false} className="hover:text-primary transition-colors">Chicago</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/salary-needed-to-buy-in-miami-florida" prefetch={false} className="hover:text-primary transition-colors">Miami</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/rent-vs-buy-in-seattle-washington" prefetch={false} className="hover:text-primary transition-colors">Seattle</Link>
-              </div>
-              <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500 pt-1">
-                <Link href="/real-estate/barndominium-cost-in-dallas-texas" prefetch={false} className="hover:text-primary transition-colors">Barndominium Dallas</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/kitchen-remodel-in-austin-texas" prefetch={false} className="hover:text-primary transition-colors">Kitchen Austin</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/swimming-pool-cost-in-miami-florida" prefetch={false} className="hover:text-primary transition-colors">Pool Miami</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/home-addition-in-los-angeles-california" prefetch={false} className="hover:text-primary transition-colors">Addition LA</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/pickleball-court-cost-in-phoenix-arizona" prefetch={false} className="hover:text-primary transition-colors">Pickleball Phoenix</Link>
-                <span>&bull;</span>
-                <Link href="/real-estate/outdoor-kitchen-cost-in-tampa-florida" prefetch={false} className="hover:text-primary transition-colors">Outdoor Kitchen Tampa</Link>
-              </div>
-            </div>
+            )}
 
             {/* Dubai Property Guides (Only in Dubai or Main Mode, hidden on US) */}
             {!isUSRoute && !isUSSubdomain && (
-              <div className="space-y-2">
+              <div className={`space-y-2 ${isDubaiMode ? 'md:col-span-3' : ''}`}>
                 <p className="font-bold text-gray-900 uppercase text-[11px] tracking-wider flex items-center gap-1.5">
                   <span>🇦🇪</span>
-                  <span>Dubai Property Advisor</span>
+                  <span>Dubai Property Advisor &amp; Guides</span>
                 </p>
                 <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500">
                   <Link href="/dubai-property" prefetch={false} className="hover:text-primary font-semibold">Dubai Overview</Link>
                   <span>&bull;</span>
-                  <Link href="/dubai-property/calculator" prefetch={false} className="hover:text-primary font-semibold">Buying Cost Calculator</Link>
+                  <Link href="/dubai-property/calculator" prefetch={false} className="hover:text-primary font-semibold">Buying &amp; Yield Calculator</Link>
                   <span>&bull;</span>
                   <Link href="/dubai-property/partners" prefetch={false} className="hover:text-primary font-semibold">Partner Agents</Link>
+                  <span>&bull;</span>
+                  <Link href="/blog/true-cost-of-buying-property-in-dubai-2026" className="hover:text-primary transition-colors">DLD Fees Guide</Link>
+                  <span>&bull;</span>
+                  <Link href="/blog/dubai-golden-visa-property-investment-rules-2026" className="hover:text-primary transition-colors">Golden Visa AED 2M</Link>
+                  <span>&bull;</span>
+                  <Link href="/blog/best-dubai-areas-rental-yield-roi-2026" className="hover:text-primary transition-colors">Rental Yield ROI</Link>
+                  <span>&bull;</span>
+                  <Link href="/blog/off-plan-vs-ready-property-dubai-2026" className="hover:text-primary transition-colors">Off-Plan vs Ready</Link>
+                  <span>&bull;</span>
+                  <Link href="/blog/dubai-mortgage-eligibility-expat-non-resident-2026" className="hover:text-primary transition-colors">Dubai Mortgage Guide</Link>
                 </div>
                 <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500 pt-1">
                   <Link href="/dubai-property/areas/dubai-marina" prefetch={false} className="hover:text-primary transition-colors">Dubai Marina</Link>
@@ -216,6 +230,10 @@ export default function Footer() {
                   <Link href="/dubai-property/areas/palm-jumeirah" prefetch={false} className="hover:text-primary transition-colors">Palm Jumeirah</Link>
                   <span>&bull;</span>
                   <Link href="/dubai-property/areas/dubai-hills" prefetch={false} className="hover:text-primary transition-colors">Dubai Hills</Link>
+                  <span>&bull;</span>
+                  <Link href="/dubai-property/areas/dubai-creek-harbour" prefetch={false} className="hover:text-primary transition-colors">Dubai Creek Harbour</Link>
+                  <span>&bull;</span>
+                  <Link href="/dubai-property/areas/dubai-south" prefetch={false} className="hover:text-primary transition-colors">Dubai South</Link>
                 </div>
               </div>
             )}

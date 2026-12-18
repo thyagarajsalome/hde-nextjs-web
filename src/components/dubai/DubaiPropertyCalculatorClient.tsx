@@ -31,6 +31,7 @@ export default function DubaiPropertyCalculatorClient({
   
   const [serviceChargeRate, setServiceChargeRate] = useState(15);
   const [propertySize, setPropertySize] = useState(800);
+  const [expectedAnnualRent, setExpectedAnnualRent] = useState(105000);
   const [currency, setCurrency] = useState("AED");
   const [exchangeRates, setExchangeRates] = useState<Record<string, number>>({ AED: 1, USD: 0.272, INR: 22.85 });
   const [rateUpdated, setRateUpdated] = useState<string | null>(null);
@@ -61,6 +62,7 @@ export default function DubaiPropertyCalculatorClient({
 
     setPropertyPrice(Math.round(propertyPrice * multiplier));
     setServiceChargeRate(Math.round(serviceChargeRate * multiplier * 100) / 100);
+    setExpectedAnnualRent(Math.round(expectedAnnualRent * multiplier));
     setCurrency(newCurrency);
   };
 
@@ -97,6 +99,14 @@ export default function DubaiPropertyCalculatorClient({
   const totalUpfrontCash = downPayment + totalOneTimeCosts;
   const effectivePurchaseCost = propertyPrice + totalOneTimeCosts;
   const annualServiceCharge = propertySize * serviceChargeRate;
+
+  // Rental Yield, Net Cash Flow & AED 2M Golden Visa Eligibility
+  const propertyPriceInAed = rate > 0 ? propertyPrice / rate : propertyPrice;
+  const isGoldenVisaEligible = propertyPriceInAed >= 2000000;
+  const aedShortfallForVisa = Math.max(0, Math.round(2000000 - propertyPriceInAed));
+  const grossRentalYield = propertyPrice > 0 ? (expectedAnnualRent / propertyPrice) * 100 : 0;
+  const netAnnualRent = Math.max(0, expectedAnnualRent - annualServiceCharge);
+  const netRentalYield = effectivePurchaseCost > 0 ? (netAnnualRent / effectivePurchaseCost) * 100 : 0;
 
   // Monthly Mortgage Calculation
   let monthlyMortgagePayment = 0;
@@ -175,6 +185,11 @@ export default function DubaiPropertyCalculatorClient({
       totalUpfrontCash,
       effectivePurchaseCost,
       annualServiceCharge,
+      expectedAnnualRent,
+      netAnnualRent,
+      grossRentalYield: Number(grossRentalYield.toFixed(2)),
+      netRentalYield: Number(netRentalYield.toFixed(2)),
+      isGoldenVisaEligible,
       monthlyMortgagePayment,
     }, effectivePurchaseCost);
   };
@@ -204,6 +219,8 @@ export default function DubaiPropertyCalculatorClient({
 
     rows.push(["Total Upfront Cash Required", "Down payment + all acquisition closing fees", formatCurrency(totalUpfrontCash)]);
     rows.push(["Estimated Annual Service Charge", `${propertySize} sq.ft @ ${serviceChargeRate} ${currency}/sqft/year`, formatCurrency(annualServiceCharge)]);
+    rows.push(["Expected Annual Rental Income", `${grossRentalYield.toFixed(1)}% Gross Yield | Net ROI ${netRentalYield.toFixed(1)}%`, formatCurrency(expectedAnnualRent)]);
+    rows.push(["10-Year UAE Golden Visa Status", isGoldenVisaEligible ? "Meets AED 2,000,000 statutory property threshold" : `Below AED 2M threshold (short by AED ${aedShortfallForVisa.toLocaleString("en-US")})`, isGoldenVisaEligible ? "Eligible" : "Standard Visa"]);
 
     if (isMortgage && monthlyMortgagePayment > 0) {
       rows.push(["Est. Monthly Mortgage Payment", `${mortgageTerm} yrs @ ${interestRate}% p.a. (P&I)`, formatCurrency(monthlyMortgagePayment)]);
@@ -415,6 +432,14 @@ export default function DubaiPropertyCalculatorClient({
                 icon="fas fa-tools"
               />
 
+              <Input
+                label={`Expected Annual Rent (${currency}/yr)`}
+                type="number"
+                value={expectedAnnualRent}
+                onChange={(e) => setExpectedAnnualRent(Number(e.target.value))}
+                icon="fas fa-hand-holding-usd"
+              />
+
               <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 p-3 rounded-lg flex gap-3 mt-4">
                 <i className="fas fa-info-circle text-blue-500 mt-0.5"></i>
                 <p className="text-xs text-blue-800 dark:text-blue-300">
@@ -447,6 +472,38 @@ export default function DubaiPropertyCalculatorClient({
               <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Service Charge</h3>
               <div className="text-2xl font-black text-green-600 dark:text-green-400">{formatCurrency(annualServiceCharge)}</div>
               <p className="text-xs text-gray-500 mt-1">Estimated Annual Fee</p>
+            </Card>
+
+            <Card className="!p-4 bg-amber-50/70 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-900/40">
+              <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Net Rental Yield</h3>
+              <div className="text-2xl font-black text-[#0f2042] dark:text-[#c5a059]">
+                {netRentalYield.toFixed(1)}% <span className="text-xs font-bold text-gray-500">({grossRentalYield.toFixed(1)}% Gross)</span>
+              </div>
+              <p className="text-xs text-gray-600 dark:text-zinc-400 mt-1">
+                {formatCurrency(netAnnualRent)} / yr tax-free net income
+              </p>
+            </Card>
+
+            <Card
+              className={`!p-4 ${
+                isGoldenVisaEligible
+                  ? "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800"
+                  : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-zinc-800"
+              }`}
+            >
+              <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">UAE Golden Visa</h3>
+              <div
+                className={`text-lg sm:text-xl font-black ${
+                  isGoldenVisaEligible ? "text-emerald-700 dark:text-emerald-400" : "text-slate-800 dark:text-zinc-200"
+                }`}
+              >
+                {isGoldenVisaEligible ? "Eligible (10-Year Visa)" : "Below AED 2M"}
+              </div>
+              <p className="text-xs text-gray-600 dark:text-zinc-400 mt-1">
+                {isGoldenVisaEligible
+                  ? "Meets AED 2,000,000 property investment rule"
+                  : `Add AED ${aedShortfallForVisa.toLocaleString("en-US")} to reach AED 2M threshold`}
+              </p>
             </Card>
           </div>
 

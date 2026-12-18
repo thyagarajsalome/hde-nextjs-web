@@ -217,6 +217,7 @@ const Header = () => {
                   <Link href="/dubai-property" prefetch={false} className={`${pathname === '/dubai-property' ? 'text-primary font-bold' : 'text-gray-600 dark:text-zinc-400 font-medium'} hover:text-primary dark:hover:text-primary transition-colors no-underline whitespace-nowrap`}>Dubai Property</Link>
                   <Link href="/dubai-property/calculator" prefetch={false} className={`${pathname === '/dubai-property/calculator' ? 'text-primary font-bold' : 'text-gray-600 dark:text-zinc-400 font-medium'} hover:text-primary dark:hover:text-primary transition-colors no-underline whitespace-nowrap`}>Cost Calculator</Link>
                   <Link href="/dubai-property/partners" prefetch={false} className={`${pathname === '/dubai-property/partners' ? 'text-primary font-bold' : 'text-gray-600 dark:text-zinc-400 font-medium'} hover:text-primary dark:hover:text-primary transition-colors no-underline whitespace-nowrap`}>Partner Network</Link>
+                  <Link href="/blog" className={`${pathname.startsWith('/blog') ? 'text-primary font-bold' : 'text-gray-600 dark:text-zinc-400 font-medium'} hover:text-primary dark:hover:text-primary transition-colors no-underline whitespace-nowrap`}>Dubai Guides</Link>
                 </>
               )}
 
@@ -550,6 +551,9 @@ const Header = () => {
                 </Link>
                 <Link href="/dubai-property/partners" prefetch={false} className={`block px-3 py-2 rounded-md text-base ${pathname === '/dubai-property/partners' ? 'text-primary font-bold' : 'font-medium text-gray-700 dark:text-zinc-300'} hover:text-primary dark:hover:text-primary hover:bg-gray-50 dark:hover:bg-zinc-900 no-underline`} onClick={() => setMenuOpen(false)}>
                   Partner Network
+                </Link>
+                <Link href="/blog" className={`block px-3 py-2 rounded-md text-base ${pathname.startsWith('/blog') ? 'text-primary font-bold' : 'font-medium text-gray-700 dark:text-zinc-300'} hover:text-primary dark:hover:text-primary hover:bg-gray-50 dark:hover:bg-zinc-900 no-underline`} onClick={() => setMenuOpen(false)}>
+                  Dubai Investment Guides
                 </Link>
               </>
             )}

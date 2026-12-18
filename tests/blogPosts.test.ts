@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { getAllPosts, getPostBySlug, getRelatedPosts } from '../src/lib/mdx';
 
 describe('Blog Data & Functions', () => {
-  it('returns all 30 posts without throwing filesystem errors', () => {
+  it('returns all 34 posts without throwing filesystem errors', () => {
     const posts = getAllPosts();
-    expect(posts.length).toBe(30);
+    expect(posts.length).toBe(34);
     expect(posts[0]).toHaveProperty('slug');
     expect(posts[0]).toHaveProperty('meta');
     expect(posts[0]).toHaveProperty('content');
@@ -37,5 +37,7 @@ describe('Blog Data & Functions', () => {
   it('retrieves Dubai blog posts correctly', () => {
     const post = getPostBySlug('true-cost-of-buying-property-in-dubai-2026');
     expect(post.meta.region).toBe('AE');
+    const dubaiPosts = getAllPosts().filter((p) => p.meta.region === 'AE');
+    expect(dubaiPosts.length).toBe(5);
   });
 });

@@ -2,7 +2,7 @@ import React from "react";
 import { Metadata } from "next";
 import { headers } from "next/headers";
 import Hero from "@/components/layout/Hero";
-import FAQ from "@/components/layout/FAQ";
+import FAQ, { DUBAI_HOME_FAQS } from "@/components/layout/FAQ";
 import CalculatorFeature from "@/components/layout/CalculatorFeature";
 import { supabase } from "@/config/supabaseClient";
 
@@ -88,11 +88,43 @@ export default async function HomePage() {
   const initialRegion = isUS ? "US" : isDubai ? "AE" : "IN";
   const { data: banners } = await supabase.from('hero_banners').select('*').order('created_at', { ascending: false }).limit(2);
 
+  const dubaiSchemas = isDubai
+    ? [
+        {
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "HDE Dubai Property Cost, Mortgage & Rental Yield Calculator",
+          url: "https://dubai.homedesignenglish.com",
+          applicationCategory: "FinanceApplication",
+          operatingSystem: "All",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "AED" },
+          description:
+            "Calculate Dubai Land Department (DLD) 4% transfer fees, mortgage EMI, RERA service charges, net rental yield, and AED 2M Golden Visa eligibility.",
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: DUBAI_HOME_FAQS.map((faq) => ({
+            "@type": "Question",
+            name: faq.question,
+            acceptedAnswer: { "@type": "Answer", text: faq.answer },
+          })),
+        },
+      ]
+    : [];
+
   return (
     <>
+      {dubaiSchemas.map((schema, idx) => (
+        <script
+          key={idx}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
       <Hero initialBanners={banners || []} initialRegion={initialRegion} />
       <CalculatorFeature initialRegion={initialRegion} />
-      <FAQ />
+      <FAQ initialRegion={initialRegion} />
     </>
   );
 }
