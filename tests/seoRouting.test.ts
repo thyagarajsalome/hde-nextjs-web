@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 
 function parseUsaRealEstateSlug(slug: string) {
@@ -97,5 +99,13 @@ describe('SEO Routing & Slug Parsers', () => {
     expect(parseUsaRealEstateSlug('')).toBeNull();
     expect(parseIndiaCostSlug('unknown-in-mumbai')).toBeNull();
     expect(parseDubaiBuySlug('invalid-type-for-sale-in-dubai-marina')).toBeNull();
+  });
+
+  it('imports DUBAI_HOME_FAQS in homepage server component from shared server-safe data module', () => {
+    const pageSrc = fs.readFileSync(path.resolve(__dirname, '../src/app/page.tsx'), 'utf-8');
+    const faqDataSrc = fs.readFileSync(path.resolve(__dirname, '../src/data/dubaiHomeFaqs.ts'), 'utf-8');
+    expect(pageSrc).toContain('@/data/dubaiHomeFaqs');
+    expect(pageSrc).not.toMatch(/import\s+FAQ,\s*\{\s*DUBAI_HOME_FAQS\s*\}/);
+    expect(faqDataSrc).not.toContain('"use client"');
   });
 });

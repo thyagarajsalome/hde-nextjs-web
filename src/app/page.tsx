@@ -2,7 +2,8 @@ import React from "react";
 import { Metadata } from "next";
 import { headers } from "next/headers";
 import Hero from "@/components/layout/Hero";
-import FAQ, { DUBAI_HOME_FAQS } from "@/components/layout/FAQ";
+import FAQ from "@/components/layout/FAQ";
+import { DUBAI_HOME_FAQS } from "@/data/dubaiHomeFaqs";
 import CalculatorFeature from "@/components/layout/CalculatorFeature";
 import { supabase } from "@/config/supabaseClient";
 
