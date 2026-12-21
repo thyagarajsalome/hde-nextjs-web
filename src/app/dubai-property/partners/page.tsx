@@ -26,8 +26,8 @@ const agentFaqs = [
     answer: "HDE attracts high-intent international buyers and investors researching Dubai property. When a prospect requests assistance specifying their preferred community and budget, our platform routes the inquiry directly to verified, RERA-certified partner brokers specializing in that area."
   },
   {
-    question: "What is the difference between the Standard and Pro Partner tiers?",
-    answer: "Standard Partner is 100% free with zero upfront cost, allowing coverage of up to 3 communities with a standard 30-minute dispatch window. Pro Partner (AED 199 / Year) is designed for top-performing brokers who require immediate competitive advantage: it delivers sub-60-second instant VIP WhatsApp lead dispatch, full coverage across all 15+ Dubai communities, maximum 2-broker exclusivity per inquiry, priority DLD license audit (< 2 hours), and a 'Verified Pro Broker' Gold Seal. Both tiers operate on our fair 25% performance-based co-brokerage referral upon successful closing."
+    question: "Does it cost anything to join the HDE Partner Network?",
+    answer: "Joining as a Founding RERA Partner is 100% free with zero upfront, monthly, or listing fees across all 15+ Dubai communities. We operate strictly on a 25% performance-based co-brokerage referral only when an introduced buyer completes a transaction."
   },
   {
     question: "How are buyer inquiries qualified?",
@@ -38,8 +38,8 @@ const agentFaqs = [
     answer: "Brokers must hold an active Broker Registration Number (BRN) issued by RERA and be affiliated with an actively registered Dubai real estate brokerage holding a valid Office Registration Number (ORN) with the Dubai Land Department."
   },
   {
-    question: "How quickly are leads dispatched?",
-    answer: "Approved partner brokers receive instant notifications via WhatsApp and Email as soon as a matching inquiry is submitted for their selected communities."
+    question: "How are inquiries forwarded to verified partner brokers?",
+    answer: "Our review team manually verifies broker BRN and agency ORN numbers against public DLD directories within 24–48 hours. Once approved, matching buyer inquiries for your selected communities are forwarded to your business WhatsApp and Email."
   },
   {
     question: "Is HDE affiliated with or partnered with the Dubai Government or RERA?",

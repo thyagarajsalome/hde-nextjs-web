@@ -118,7 +118,7 @@ DUBAI_AREAS.forEach((area) => {
       },
       {
         question: `How fast is the verification process?`,
-        answer: `Standard applications are verified within 24–48 hours against official public DLD registers. Pro Partner applications receive fast-track audit in under 2 hours.`
+        answer: `Our team manually reviews and verifies submitted BRN and ORN credentials against official public DLD registers within 24–48 business hours.`
       }
     ]
   };
@@ -201,9 +201,9 @@ const B2B_GUIDES_DATA: Record<string, PartnerSeoItem> = {
     subheadline: 'Scale your transaction volume with verified buyer introductions from overseas. 0 upfront risk, clear 25% closing commission, and fast-track digital onboarding.',
     stats: [
       { label: "Referral Fee Share", value: "25%", sub: "Of Earned Brokerage Fee" },
-      { label: "Upfront Cost", value: "AED 0", sub: "Standard Tier Is Free Forever" },
-      { label: "Lead Dispatch Window", value: "< 60 Sec (Pro)", sub: "Instant WhatsApp & Email" },
-      { label: "Lead Exclusivity", value: "Max 2 Brokers", sub: "No Saturated Lead Lists" },
+      { label: "Upfront Cost", value: "AED 0", sub: "Free Founding Partner Access" },
+      { label: "Community Access", value: "15+ Areas", sub: "All Dubai Desks Included" },
+      { label: "Lead Exclusivity", value: "Limited Routing", sub: "No Saturated Lead Lists" },
     ],
     overview: [
       `In the hyper-competitive Dubai real estate market, acquiring international buyers through Google Ads or social media lead forms has become prohibitively expensive, often resulting in low-quality leads, wrong numbers, and budget mismatches.`,
@@ -225,7 +225,7 @@ const B2B_GUIDES_DATA: Record<string, PartnerSeoItem> = {
       {
         icon: "fas fa-users-slash",
         title: "Strict Anti-Saturation Rule",
-        desc: "We never distribute inquiries to dozens of agents. Pro partners enjoy maximum 2-broker routing for optimal conversion."
+        desc: "We never broadcast inquiries to dozens of competing agents. Leads are routed selectively to verified community specialists."
       },
       {
         icon: "fas fa-file-contract",
@@ -234,8 +234,8 @@ const B2B_GUIDES_DATA: Record<string, PartnerSeoItem> = {
       },
       {
         icon: "fas fa-certificate",
-        title: "Verified Pro Broker Badge",
-        desc: "Pro partners receive our Verified Gold Seal, showcasing credentialed status to potential buyers on the platform."
+        title: "Manual DLD Credential Check",
+        desc: "All participating partners undergo manual BRN & ORN checking against public Dubai Land Department directories."
       }
     ],
     faqs: [
@@ -298,8 +298,8 @@ const B2B_GUIDES_DATA: Record<string, PartnerSeoItem> = {
       },
       {
         icon: "fas fa-clock",
-        title: "Real-Time Launch Dispatch",
-        desc: "Pro partners receive instant alerts on WhatsApp as soon as international buyers express interest in new project launches."
+        title: "Direct Lead Forwarding",
+        desc: "Verified partners receive WhatsApp or Email introductions when matching international buyers inquire about new launches."
       }
     ],
     faqs: [

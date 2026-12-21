@@ -293,7 +293,7 @@ export default function DubaiPropertyPage() {
               Are you a RERA-licensed Dubai Broker or Agency?
             </h3>
             <p className="text-sm text-gray-600 dark:text-zinc-400 mt-1 max-w-2xl">
-              Join our exclusive Partner Network to receive pre-qualified buyer inquiries from India, UK, and worldwide. Standard (Free) and Pro Partner (AED 199/yr) plans available.
+              Join our Founding RERA Partner Network to receive pre-qualified buyer inquiries from India, UK, and worldwide. 100% free registration with zero upfront fees — 25% co-brokerage referral only upon closing.
             </p>
           </div>
           <Link 
