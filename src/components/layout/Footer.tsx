@@ -5,16 +5,25 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRegion } from "../../context/RegionContext";
 import { PLAY_STORE_URL } from "@/utils/androidInstallBanner";
+import { USA_BUY_COFFEE_URL, USA_BUY_COFFEE_MIN_LABEL } from "@/config/support";
 import { trackEvent } from "@/lib/analytics";
 
 export default function Footer() {
   const { region } = useRegion();
   const pathname = usePathname() || "";
-  const isUSSubdomain = typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('us.');
-  const isDubaiSubdomain = typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('dubai.');
-  const isUSRoute = region === 'US' || isUSSubdomain || pathname.includes('/real-estate/') || ['texas', 'california', 'new-york', 'florida', 'illinois', 'arizona', 'washington', 'pennsylvania', 'north-carolina'].some(state => pathname.includes(state));
+  const [isClient, setIsClient] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  const isUSSubdomain = isClient && window.location.hostname.toLowerCase().startsWith('us.');
+  const isDubaiSubdomain = isClient && window.location.hostname.toLowerCase().startsWith('dubai.');
+  const isUSPath = pathname.includes('/real-estate/') || pathname.startsWith('/flooring-visualizer') || ['texas', 'california', 'new-york', 'florida', 'illinois', 'arizona', 'washington', 'pennsylvania', 'north-carolina'].some(state => pathname.includes(state));
+  const isUSRoute = region === 'US' || isUSSubdomain || isUSPath;
   const isDubaiRoute = pathname.includes('/dubai-property');
   const isDubaiMode = region === 'AE' || isDubaiSubdomain || isDubaiRoute;
+  const showUsaSupportLink = (isUSPath || (isClient && (region === 'US' || isUSSubdomain))) && !isDubaiMode;
 
   return (
     <footer className="footer bg-white border-t border-gray-100 pt-8 pb-4">
@@ -83,8 +92,26 @@ export default function Footer() {
             )}
           </div>
 
-          {/* Right Side: Compact Android App Install Button */}
-          <div className="w-full md:w-auto flex flex-col items-center md:items-end justify-center shrink-0">
+          {/* Right Side: Compact Support (USA only) & Android App Install Button */}
+          <div className="w-full md:w-auto flex flex-col items-center md:items-end justify-center gap-2 shrink-0">
+            {showUsaSupportLink && (
+              <a
+                href={USA_BUY_COFFEE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  trackEvent("buy_coffee_clicked", {
+                    source: "footer",
+                    region: "US",
+                  })
+                }
+                aria-label={`Support free US calculators — Buy us a coffee (${USA_BUY_COFFEE_MIN_LABEL})`}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 hover:border-amber-300 shadow-xs transition-all no-underline text-xs font-bold whitespace-nowrap"
+              >
+                <i className="fas fa-mug-hot text-xs text-amber-700" aria-hidden="true"></i>
+                <span>Buy us a coffee ({USA_BUY_COFFEE_MIN_LABEL})</span>
+              </a>
+            )}
             <a
               href={PLAY_STORE_URL}
               target="_blank"

@@ -130,4 +130,16 @@ describe('SEO Routing & Slug Parsers', () => {
       expect(content, `${rel} should not leak www domain in US real-estate schema`).not.toContain('www.homedesignenglish.com');
     });
   });
+
+  it('wires the optional Buy a Coffee link strictly to USA surfaces with PostHog tracking', () => {
+    const supportSrc = fs.readFileSync(path.resolve(__dirname, '../src/config/support.ts'), 'utf-8');
+    const footerSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/layout/Footer.tsx'), 'utf-8');
+    const featureSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/layout/CalculatorFeature.tsx'), 'utf-8');
+
+    expect(supportSrc).toContain('https://rzp.io/rzp/eAbWy9tD');
+    expect(footerSrc).toContain('showUsaSupportLink');
+    expect(footerSrc).toContain('buy_coffee_clicked');
+    expect(featureSrc).toContain('effectiveRegion === "US" && (');
+    expect(featureSrc).toContain('buy_coffee_clicked');
+  });
 });

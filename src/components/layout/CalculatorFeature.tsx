@@ -11,6 +11,7 @@ import { isProCalculator } from "@/config/calculatorTiers";
 import { useUser } from "@/context/UserContext";
 import { useGSAPTabSwitch } from "@/hooks/useGSAP";
 import { useRegion } from "@/context/RegionContext";
+import { USA_BUY_COFFEE_URL, USA_BUY_COFFEE_MIN_LABEL } from "@/config/support";
 import { trackEvent } from "@/lib/analytics";
 
 function CalculatorLoadingFallback() {
@@ -404,6 +405,31 @@ export default function CalculatorFeature({
       >
         {renderCalculator()}
       </div>
+
+      {/* Subtle optional tip link (USA only, after value is delivered) */}
+      {effectiveRegion === "US" && (
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 px-4 py-2.5 rounded-xl bg-amber-50/70 dark:bg-zinc-900 border border-amber-200/80 dark:border-zinc-800 text-xs text-slate-600 dark:text-zinc-400">
+          <span>
+            Saved you time? Help keep our 19 US calculators free.
+          </span>
+          <a
+            href={USA_BUY_COFFEE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              trackEvent("buy_coffee_clicked", {
+                source: "calculator_footer",
+                calculator_id: activeCalculator,
+                region: "US",
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-zinc-800 hover:bg-amber-100 dark:hover:bg-zinc-700 text-amber-900 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700/50 font-bold transition-colors no-underline whitespace-nowrap"
+          >
+            <i className="fas fa-mug-hot text-[11px] text-amber-700 dark:text-amber-400" aria-hidden="true"></i>
+            <span>Buy us a coffee ({USA_BUY_COFFEE_MIN_LABEL})</span>
+          </a>
+        </div>
+      )}
 
       {/* USA Hub Directory & 2026 Homeowner Guides (SEO Internal Link Architecture) */}
       {effectiveRegion === "US" && (
