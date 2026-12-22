@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useProjectActions } from "@/hooks/useProjectActions";
 const CostCard = ({ title, amount, icon, color, subtitle, prefix }: any) => {
   const colorClasses: Record<string, string> = {
     emerald: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400",
@@ -22,6 +23,7 @@ const CostCard = ({ title, amount, icon, color, subtitle, prefix }: any) => {
   );
 };
 export default function USAFramingCalculator() {
+  const { downloadSpreadsheetPDF, isDownloading } = useProjectActions("usa-framing");
   const [length, setLength] = useState<number>(20);
   const [width, setWidth] = useState<number>(15);
   const [height, setHeight] = useState<number>(8);
@@ -56,6 +58,30 @@ export default function USAFramingCalculator() {
   };
 
   const totalCost = Object.values(costs).reduce((a, b) => a + b, 0);
+
+  const fmtUSD = (val: number) =>
+    `$${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const handleDownloadPDF = () => {
+    const rows: (string | number)[][] = [
+      ["2x4 Lumber Studs", `${studsNeeded} pieces @ ${fmtUSD(studPrice)}`, fmtUSD(costs.studs)],
+      ["Drywall Sheets (4x8)", `${drywallSheets} sheets @ ${fmtUSD(drywallPrice)} (incl. 10% waste)`, fmtUSD(costs.drywall)],
+      ["Joint Compound (4.5 gal)", `${compoundBuckets} bucket(s) @ $22.00`, fmtUSD(costs.compound)],
+      ["Drywall Screws & Hardware", `${screwLbs} lb box(es) @ $7.50`, fmtUSD(costs.screws)],
+    ];
+    const specs = [
+      `Room Dimensions: ${length} ft (L) x ${width} ft (W) x ${height} ft (H)`,
+      `Total Wall + Ceiling Area: ${totalArea.toLocaleString("en-US")} sq.ft | Linear Wall: ${linearFeet} ft`,
+    ];
+    downloadSpreadsheetPDF(
+      `Framing-Drywall-${length}x${width}`,
+      ["Material", "Quantity & Rate", "Cost (USD)"],
+      rows,
+      "TOTAL MATERIAL COST",
+      fmtUSD(totalCost),
+      specs
+    );
+  };
 
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-xl border border-gray-200 dark:border-zinc-800 p-6 md:p-8">
@@ -181,6 +207,16 @@ export default function USAFramingCalculator() {
               prefix="$"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadPDF}
+            disabled={isDownloading}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white dark:bg-zinc-900 border-2 border-secondary dark:border-zinc-700 text-secondary dark:text-zinc-100 hover:bg-secondary hover:text-white font-bold text-sm transition-all cursor-pointer disabled:opacity-50"
+          >
+            <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-file-pdf"}`}></i>
+            <span>{isDownloading ? "Generating PDF..." : "Download Material PDF"}</span>
+          </button>
         </div>
       </div>
     </div>

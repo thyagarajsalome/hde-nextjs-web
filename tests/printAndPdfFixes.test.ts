@@ -69,4 +69,16 @@ describe('Print & PDF Output Fixes', () => {
     expect(actionsSrc).toContain('format: isUSProject ? "letter" : "a4"');
     expect(actionsSrc).toContain('splitTextToSize');
   });
+
+  it('wires spreadsheet PDF export across all construction calculators with zero legacy screenshot PDF calls', () => {
+    const calcDir = path.resolve(__dirname, '../src/features/construction');
+    const calcFiles = fs.readdirSync(calcDir).filter((f) => f.endsWith('Calculator.tsx'));
+    expect(calcFiles.length).toBeGreaterThanOrEqual(30);
+
+    calcFiles.forEach((file) => {
+      const content = fs.readFileSync(path.join(calcDir, file), 'utf-8');
+      expect(content, `${file} should support downloadSpreadsheetPDF`).toContain('downloadSpreadsheetPDF');
+      expect(content, `${file} should not use legacy html2canvas downloadPDF`).not.toMatch(/\bdownloadPDF\(/);
+    });
+  });
 });

@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useProjectActions } from "@/hooks/useProjectActions";
 
 const CostCard = ({ title, amount, icon, color, subtitle, prefix, suffix = "" }: any) => {
   const colorClasses: Record<string, string> = {
@@ -25,6 +26,7 @@ const CostCard = ({ title, amount, icon, color, subtitle, prefix, suffix = "" }:
 };
 
 export default function USARemodelROICalculator() {
+  const { downloadSpreadsheetPDF, isDownloading } = useProjectActions("usa-remodel-roi");
   const [currentValue, setCurrentValue] = useState<number>(350000);
   const [projectCost, setProjectCost] = useState<number>(25000);
   const [projectType, setProjectType] = useState<string>("minor_kitchen");
@@ -41,6 +43,30 @@ export default function USARemodelROICalculator() {
   const roiPercentage = selectedProject.roi;
   const valueAdded = projectCost * roiPercentage;
   const newEstimatedValue = currentValue + valueAdded;
+
+  const formatUSD = (val: number) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(val);
+
+  const handleDownloadPDF = () => {
+    const rows: (string | number)[][] = [
+      ["Current Home Value", "Pre-renovation baseline", formatUSD(currentValue)],
+      ["Remodel Project Cost", selectedProject.name, formatUSD(projectCost)],
+      ["Expected ROI %", "National benchmark recoup rate", `${(roiPercentage * 100).toFixed(0)}%`],
+      ["Estimated Value Added", "Projected resale equity gain", formatUSD(valueAdded)],
+    ];
+    const specs = [
+      `Project Type: ${selectedProject.name} | Recoup Rate: ${(roiPercentage * 100).toFixed(0)}%`,
+      `Current Value: ${formatUSD(currentValue)} | Budget: ${formatUSD(projectCost)}`,
+    ];
+    downloadSpreadsheetPDF(
+      `Remodel-ROI-${projectType}`,
+      ["Metric", "Details", "Amount / Value"],
+      rows,
+      "NEW ESTIMATED VALUE",
+      formatUSD(newEstimatedValue),
+      specs
+    );
+  };
 
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-xl border border-gray-200 dark:border-zinc-800 p-6 md:p-8">
@@ -131,6 +157,16 @@ export default function USARemodelROICalculator() {
               suffix="%"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadPDF}
+            disabled={isDownloading}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white dark:bg-zinc-900 border-2 border-secondary dark:border-zinc-700 text-secondary dark:text-zinc-100 hover:bg-secondary hover:text-white font-bold text-sm transition-all cursor-pointer disabled:opacity-50"
+          >
+            <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-file-pdf"}`}></i>
+            <span>{isDownloading ? "Generating PDF..." : "Download PDF Report"}</span>
+          </button>
         </div>
       </div>
     </div>

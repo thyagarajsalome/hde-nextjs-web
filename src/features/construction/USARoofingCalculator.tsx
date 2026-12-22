@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useProjectActions } from "@/hooks/useProjectActions";
 
 const CostCard = ({ title, amount, icon, color, subtitle, prefix }: any) => {
   const colorClasses: Record<string, string> = {
@@ -25,6 +26,7 @@ const CostCard = ({ title, amount, icon, color, subtitle, prefix }: any) => {
 };
 
 export default function USARoofingCalculator() {
+  const { downloadSpreadsheetPDF, isDownloading } = useProjectActions("usa-roofing");
   const [baseArea, setBaseArea] = useState<number>(2000);
   const [pitch, setPitch] = useState<number>(1.16); // 6/12 pitch multiplier
   
@@ -56,6 +58,30 @@ export default function USARoofingCalculator() {
   };
 
   const totalCost = Object.values(costs).reduce((a, b) => a + b, 0);
+
+  const fmtUSD = (val: number) =>
+    `$${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const handleDownloadPDF = () => {
+    const rows: (string | number)[][] = [
+      ["Asphalt Shingles", `${bundles} bundles (${squares} squares @ 3/sq)`, fmtUSD(costs.shingles)],
+      ["Synthetic Underlayment", `${underlaymentRolls} roll(s) @ ${fmtUSD(underlaymentPrice)}`, fmtUSD(costs.underlayment)],
+      ["Coil Roofing Nails (1.25\")", `${nailBoxes} box(es) @ $40.00`, fmtUSD(costs.nails)],
+      ["Drip Edge Flashing", `~${Math.ceil(Math.sqrt(baseArea) * 4)} linear ft @ $1.50/ft`, fmtUSD(costs.dripEdge)],
+    ];
+    const specs = [
+      `Ground Footprint: ${baseArea.toLocaleString("en-US")} sq.ft | Pitch Factor: ${pitch}x`,
+      `Adjusted Roof Area (incl. 15% waste): ${roofAreaWithWaste.toLocaleString("en-US")} sq.ft (${squares} squares)`,
+    ];
+    downloadSpreadsheetPDF(
+      `Roofing-Estimate-${squares}sq`,
+      ["Material", "Quantity & Rate", "Cost (USD)"],
+      rows,
+      "TOTAL MATERIAL COST",
+      fmtUSD(totalCost),
+      specs
+    );
+  };
 
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-xl border border-gray-200 dark:border-zinc-800 p-6 md:p-8">
@@ -175,6 +201,16 @@ export default function USARoofingCalculator() {
               prefix="$"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadPDF}
+            disabled={isDownloading}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white dark:bg-zinc-900 border-2 border-secondary dark:border-zinc-700 text-secondary dark:text-zinc-100 hover:bg-secondary hover:text-white font-bold text-sm transition-all cursor-pointer disabled:opacity-50"
+          >
+            <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-file-pdf"}`}></i>
+            <span>{isDownloading ? "Generating PDF..." : "Download Material PDF"}</span>
+          </button>
         </div>
       </div>
     </div>

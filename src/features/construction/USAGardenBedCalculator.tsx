@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import { useProjectActions } from "../../hooks/useProjectActions";
 import { useUser } from "../../context/UserContext";
 
@@ -28,14 +28,12 @@ const CostCard = ({ title, amount, icon, color, subtitle, prefix }: any) => {
 
 export default function USAGardenBedCalculator() {
   const { hasPaid } = useUser();
-  const { saveProject, downloadPDF, isSaving, isDownloading } = useProjectActions("usa-garden-bed");
+  const { saveProject, downloadSpreadsheetPDF, isSaving, isDownloading } = useProjectActions("usa-garden-bed");
   
   const [length, setLength] = useState<number>(8);
   const [width, setWidth] = useState<number>(4);
   const [height, setHeight] = useState<number>(12); // inches
   const [material, setMaterial] = useState<string>("Pine");
-  
-  const contentRef = useRef<any>(null);
 
   // Calculations
   const soilVolumeCY = (length * width * (height / 12)) / 27;
@@ -56,12 +54,29 @@ export default function USAGardenBedCalculator() {
   };
 
   const handleDownloadPDF = () => {
-    downloadPDF(contentRef, `Garden-Bed-${length}x${width}`);
+    const rows: (string | number)[][] = [
+      ["Soil Needed", "Volume estimate", `${soilVolumeCY.toFixed(2)} cubic yards`],
+      ["Soil Cost", "~$35 / cubic yard", `$${soilCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`],
+      ["Lumber Needed", `${boardsNeeded} board row(s) x ${perimeter} ft perimeter`, `${perimeter * boardsNeeded} linear ft`],
+      ["Lumber Cost", `${material} ($${lumberPricePerFt} / linear ft)`, `$${lumberCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`],
+    ];
+    const specs = [
+      `Dimensions: ${length} ft (L) x ${width} ft (W) x ${height} in (H)`,
+      `Material: ${material} | Perimeter: ${perimeter} linear ft`,
+    ];
+    downloadSpreadsheetPDF(
+      `Garden-Bed-${length}x${width}`,
+      ["Component", "Specification", "Estimate"],
+      rows,
+      "TOTAL PROJECT COST",
+      `$${totalCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      specs
+    );
   };
 
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-xl border border-gray-200 dark:border-zinc-800 p-6 md:p-8">
-      <div id="usa-garden-bed" ref={contentRef}>
+      <div id="usa-garden-bed">
         <div className="flex items-center gap-3 mb-8">
           <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center text-xl shadow-inner">
             <i className="fas fa-leaf"></i>

@@ -75,7 +75,7 @@ const STATE_DISCOMS: Record<string, StateTariff> = {
 };
 
 export default function IndiaSolarRooftopCalculator() {
-  const { isSaving, saveProject } = useProjectActions("india-solar");
+  const { isSaving, isDownloading, saveProject, downloadSpreadsheetPDF } = useProjectActions("india-solar");
 
   const [monthlyBill, setMonthlyBill] = useState<number>(3500);
   const [selectedState, setSelectedState] = useState<string>("karnataka");
@@ -178,6 +178,32 @@ export default function IndiaSolarRooftopCalculator() {
         annualSavings: analysis.annualSavings,
       },
       analysis.netOwnerCost
+    );
+  };
+
+  const handleDownloadPDF = () => {
+    const rows: (string | number)[][] = [
+      ["Gross Turnkey System Cost", `${analysis.recommendedKw} kW (${panelType === "topcon" ? "N-Type TOPCon" : "Mono PERC DCR"})`, formatCurrency(analysis.grossCost)],
+      ["Central DBT Subsidy", "PM Surya Ghar: Muft Bijli Yojana", `-${formatCurrency(analysis.centralSubsidy)}`],
+      ...(analysis.stateSubsidy > 0
+        ? [["State Govt Subsidy", discom.state, `-${formatCurrency(analysis.stateSubsidy)}`]]
+        : []),
+      ["Annual Solar Generation", `${analysis.requiredAreaSqft} sq.ft roof area req.`, `${analysis.annualUnitsGenerated.toLocaleString("en-IN")} kWh / yr`],
+      ["Estimated Annual Savings", `~${formatCurrency(analysis.monthlySavings)} / month`, formatCurrency(analysis.annualSavings)],
+      ["Simple Payback Period", "Estimated ROI horizon", `${analysis.paybackYears} Years`],
+      ["25-Year Lifetime Savings", "Net of 0.6% annual degradation", formatCurrency(analysis.twentyFiveYearSavings)],
+    ];
+    const specs = [
+      `State / DISCOM: ${discom.state} (${discom.discom}) | Tariff: Rs. ${discom.ratePerUnit}/unit`,
+      `Monthly Bill: ${formatCurrency(monthlyBill)} | Recommended Size: ${analysis.recommendedKw} kW`,
+    ];
+    downloadSpreadsheetPDF(
+      `Solar-Rooftop-${analysis.recommendedKw}kW`,
+      ["Component / Metric", "Details", "Amount / Value"],
+      rows,
+      "NET OWNER INVESTMENT",
+      formatCurrency(analysis.netOwnerCost),
+      specs
     );
   };
 
@@ -435,15 +461,26 @@ export default function IndiaSolarRooftopCalculator() {
 
             {/* Action Buttons */}
             <div className="space-y-2 pt-2">
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={isSaving}
-                className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <i className="fas fa-bookmark text-white"></i>
-                <span>{isSaving ? "Saving..." : "Save Solar Plan to Profile"}</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadPDF}
+                  disabled={isDownloading}
+                  className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-white dark:bg-zinc-900 border-2 border-emerald-600 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-file-pdf"}`}></i>
+                  <span>{isDownloading ? "Generating..." : "Download PDF"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <i className="fas fa-bookmark text-white"></i>
+                  <span>{isSaving ? "Saving..." : "Save Solar Plan"}</span>
+                </button>
+              </div>
 
               <WhatsAppShareButton
                 title={`PM Surya Ghar Solar Subsidy for ${analysis.recommendedKw} kW Plant: Gross ${formatCurrency(analysis.grossCost)} - Govt Subsidy ${formatCurrency(analysis.totalSubsidy)} = Net ${formatCurrency(analysis.netOwnerCost)}. Saves ${formatCurrency(analysis.annualSavings)}/yr!`}

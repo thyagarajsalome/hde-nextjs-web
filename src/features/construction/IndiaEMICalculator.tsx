@@ -9,7 +9,7 @@ import { useProjectActions } from '@/hooks/useProjectActions';
 import WhatsAppShareButton from '@/components/ui/WhatsAppShareButton';
 
 export default function IndiaEMICalculator() {
-  const { isSaving, saveProject } = useProjectActions('india-emi');
+  const { isSaving, isDownloading, saveProject, downloadSpreadsheetPDF } = useProjectActions('india-emi');
 
   const [loanAmount, setLoanAmount] = useState<number>(3000000);
   const [interestRate, setInterestRate] = useState<number>(8.5);
@@ -80,9 +80,35 @@ export default function IndiaEMICalculator() {
 
   const amortizationTable = generateAmortization();
 
+  const handleDownloadPDF = () => {
+    const rows: (string | number)[][] = [
+      ["Loan Principal", "Sanctioned loan amount", formatCurrency(loanAmount, 'IN')],
+      ["Monthly EMI", `${interestRate}% p.a. for ${tenureYears} years`, formatCurrency(emi, 'IN')],
+      ["Total Interest Payable", `Over ${tenureYears * 12} monthly installments`, formatCurrency(totalInterest, 'IN')],
+      ["Processing Fee", `${processingFeePercent}% of loan principal`, formatCurrency(processingFee, 'IN')],
+      ...amortizationTable.map((row) => [
+        `Year ${row.year} Amortization`,
+        `Principal: ${formatCurrency(row.principal, 'IN')} | Interest: ${formatCurrency(row.interest, 'IN')}`,
+        `Bal: ${formatCurrency(row.balance, 'IN')}`,
+      ]),
+    ];
+    const specs = [
+      `Loan Amount: ${formatCurrency(loanAmount, 'IN')} | Interest Rate: ${interestRate}% p.a.`,
+      `Tenure: ${tenureYears} Years | Processing Fee: ${processingFeePercent}%`,
+    ];
+    downloadSpreadsheetPDF(
+      `Home-Loan-EMI-${tenureYears}yr`,
+      ["Item", "Details", "Amount (INR)"],
+      rows,
+      "TOTAL PAYMENT (INC. FEE)",
+      formatCurrency(totalCost, 'IN'),
+      specs
+    );
+  };
+
   return (
     <div className="space-y-6 text-gray-800 dark:text-gray-200">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
         <div>
           <h2 className="text-2xl font-bold text-secondary dark:text-white mb-2">
             Home Loan EMI Calculator
@@ -91,7 +117,7 @@ export default function IndiaEMICalculator() {
             Calculate your monthly EMI, total interest, and amortization schedule for Indian home loans.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <WhatsAppShareButton
             title="Home Loan EMI Calculation"
             total={`${formatCurrency(emi, 'IN')} / month`}
@@ -105,6 +131,15 @@ export default function IndiaEMICalculator() {
             variant="compact"
             buttonText="Share on WhatsApp"
           />
+          <button
+            type="button"
+            onClick={handleDownloadPDF}
+            disabled={isDownloading}
+            className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-zinc-900 border border-secondary dark:border-zinc-700 text-secondary dark:text-zinc-100 rounded-lg hover:bg-secondary hover:text-white transition-colors disabled:opacity-50 cursor-pointer text-xs sm:text-sm font-semibold"
+          >
+            <i className={`fas ${isDownloading ? 'fa-spinner fa-spin' : 'fa-file-pdf'}`}></i>
+            {isDownloading ? 'Generating...' : 'PDF'}
+          </button>
           <button
             onClick={() =>
               saveProject({

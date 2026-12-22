@@ -83,7 +83,7 @@ const PUMP_BRANDS = [
 ];
 
 export default function IndiaBorewellCalculator() {
-  const { isSaving, saveProject } = useProjectActions("india-borewell");
+  const { isSaving, isDownloading, saveProject, downloadSpreadsheetPDF } = useProjectActions("india-borewell");
 
   const [selectedCity, setSelectedCity] = useState<string>("bengaluru");
   const [depth, setDepth] = useState<number>(950);
@@ -192,6 +192,30 @@ export default function IndiaBorewellCalculator() {
         breakdown: calculation,
       },
       calculation.totalCost
+    );
+  };
+
+  const handleDownloadPDF = () => {
+    const preset = CITY_PRESETS[selectedCity] || CITY_PRESETS.custom;
+    const rows: (string | number)[][] = [
+      ["DTH Rig Drilling", `${depth} ft @ Rs. ${preset.drillingRate}/ft`, formatCurrency(calculation.drillingCost)],
+      [`${casingType.toUpperCase()} Casing Pipe`, `${casingDepth} ft topsoil protection`, formatCurrency(calculation.casingCost)],
+      ["Submersible Pump Set", `${pumpHp} HP ISI multi-stage motor`, formatCurrency(calculation.pumpCost)],
+      ["HDPE Column & 3-Core Cable", `${calculation.installationDepth} ft depth + safety rope`, formatCurrency(calculation.pipingAndCablingCost)],
+      ["Control Panel & Chamber", includePanel ? "Digital starter panel + chamber" : "Basic borewell cap / chamber", formatCurrency(calculation.controlPanelCost + calculation.chamberCost)],
+      ["Geologist Survey & Logistics", "Hydro-survey & rig transport", formatCurrency(calculation.logisticsCost)],
+    ];
+    const specs = [
+      `Location: ${preset.name} | Strata: ${preset.rockType}`,
+      `Target Depth: ${depth} ft | Casing: ${casingDepth} ft (${casingType.toUpperCase()}) | Pump: ${pumpHp} HP`,
+    ];
+    downloadSpreadsheetPDF(
+      `Borewell-Estimate-${depth}ft`,
+      ["BOQ Item", "Specification", "Cost (INR)"],
+      rows,
+      "GRAND TOTAL",
+      formatCurrency(calculation.totalCost),
+      specs
     );
   };
 
@@ -508,15 +532,26 @@ export default function IndiaBorewellCalculator() {
 
             {/* Action Buttons */}
             <div className="space-y-2 pt-2">
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={isSaving}
-                className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-[#0f2042] hover:bg-[#1a3668] text-white shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <i className="fas fa-bookmark text-[#c5a059]"></i>
-                <span>{isSaving ? "Saving..." : "Save Borewell Estimate to Profile"}</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadPDF}
+                  disabled={isDownloading}
+                  className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-white dark:bg-zinc-900 border-2 border-[#0f2042] dark:border-zinc-700 text-[#0f2042] dark:text-zinc-100 hover:bg-[#0f2042] hover:text-white transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-file-pdf"}`}></i>
+                  <span>{isDownloading ? "Generating..." : "Download PDF"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-[#0f2042] hover:bg-[#1a3668] text-white shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <i className="fas fa-bookmark text-[#c5a059]"></i>
+                  <span>{isSaving ? "Saving..." : "Save Estimate"}</span>
+                </button>
+              </div>
 
               <div className="flex gap-2">
                 <WhatsAppShareButton

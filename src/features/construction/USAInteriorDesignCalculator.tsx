@@ -11,7 +11,7 @@ export default function USAInteriorDesignCalculator() {
   const [quality, setQuality] = useState('Mid-Range');
   const [sqft, setSqft] = useState(250);
 
-  const { isSaving, saveProject } = useProjectActions('usa-interior-design');
+  const { isSaving, isDownloading, saveProject, downloadSpreadsheetPDF } = useProjectActions('usa-interior-design');
 
   const calculateCosts = () => {
     let baseRate = 0;
@@ -55,6 +55,27 @@ export default function USAInteriorDesignCalculator() {
 
   const formatCurrency = (val: number) => 
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(val);
+
+  const handleDownloadPDF = () => {
+    const rows: (string | number)[][] = [
+      ['Furniture & Decor', `${quality} tier (${roomType})`, formatCurrency(results.furniture)],
+      ['Paint & Wallcoverings', '$3 / sq.ft allowance', formatCurrency(results.paint)],
+      ['Lighting & Fixtures', quality === 'Luxury' ? '$10 / sq.ft allowance' : '$5 / sq.ft allowance', formatCurrency(results.lighting)],
+      ['Professional Designer Fees', '15% design & procurement fee', formatCurrency(results.designerFees)],
+    ];
+    const specs = [
+      `Room Type: ${roomType} | Quality Tier: ${quality}`,
+      `Estimated Area: ${sqft.toLocaleString('en-US')} sq.ft`,
+    ];
+    downloadSpreadsheetPDF(
+      `Interior-Design-${roomType.replace(/\s+/g, '-')}-${sqft}sqft`,
+      ['Category', 'Details', 'Budget (USD)'],
+      rows,
+      'ESTIMATED BUDGET',
+      formatCurrency(results.grandTotal),
+      specs
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -128,11 +149,20 @@ export default function USAInteriorDesignCalculator() {
             </div>
           </div>
 
-          <div className="mt-8 flex justify-center">
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={handleDownloadPDF}
+              disabled={isDownloading}
+              className="bg-white dark:bg-zinc-900 border-2 border-secondary dark:border-zinc-700 text-secondary dark:text-zinc-100 hover:bg-secondary hover:text-white px-6 py-3 rounded-full font-bold transition disabled:opacity-50 cursor-pointer"
+            >
+              <i className={`fas ${isDownloading ? 'fa-spinner fa-spin' : 'fa-file-pdf'} mr-2`}></i>
+              {isDownloading ? 'Generating...' : 'Download PDF'}
+            </button>
             <button
               onClick={() => saveProject({ type: 'usa-interior-design', results, sqft, quality, roomType }, results.grandTotal)}
               disabled={isSaving}
-              className="bg-primary text-white px-8 py-3 rounded-full font-bold hover:bg-primary-600 transition disabled:opacity-50"
+              className="bg-primary text-white px-8 py-3 rounded-full font-bold hover:bg-primary-600 transition disabled:opacity-50 cursor-pointer"
             >
               <i className="fas fa-save mr-2"></i>
               {isSaving ? 'Saving...' : 'Save Design Budget'}

@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useProjectActions } from "@/hooks/useProjectActions";
 
 const CostCard = ({ title, amount, icon, color, subtitle, prefix = "" }: any) => {
   const colorClasses: Record<string, string> = {
@@ -28,6 +29,7 @@ const CostCard = ({ title, amount, icon, color, subtitle, prefix = "" }: any) =>
 };
 
 export default function USAAccentWallCalculator() {
+  const { downloadSpreadsheetPDF, isDownloading } = useProjectActions("usa-accent-wall");
   const [wallWidthInches, setWallWidthInches] = useState<number>(144); // 12 ft
   const [wallHeightInches, setWallHeightInches] = useState<number>(96); // 8 ft
   const [numPanels, setNumPanels] = useState<number>(5); // 5 spaces means 6 vertical battens
@@ -69,6 +71,34 @@ export default function USAAccentWallCalculator() {
   };
 
   const totalCost = Object.values(costs).reduce((a, b) => a + b, 0);
+
+  const fmtUSD = (val: number) =>
+    `$${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const handleDownloadPDF = () => {
+    const safeSpacing = numPanels > 0 && Number.isFinite(spacingBetweenBattens)
+      ? `${spacingBetweenBattens.toFixed(2)} in`
+      : "N/A";
+    const rows: (string | number)[][] = [
+      ["Lumber / Primed MDF", `${linearFeetWithWaste} linear ft (${numBattens} verticals, incl. 15% waste)`, fmtUSD(costs.lumber)],
+      ["Enamel Paint", "1 gallon interior trim paint", fmtUSD(costs.paint)],
+      ["Construction Adhesive", `${adhesiveTubes} tube(s) @ $4.50`, fmtUSD(costs.adhesive)],
+      ["Paintable Caulk", `${caulkTubes} tube(s) @ $5.00`, fmtUSD(costs.caulk)],
+      ["Brad Nails", `${nailsBoxes} box @ $12.00`, fmtUSD(costs.nails)],
+    ];
+    const specs = [
+      `Wall Size: ${wallWidthInches} in (W) x ${wallHeightInches} in (H) | Batten Width: ${battenWidth} in`,
+      `Target Panels: ${numPanels} spaces (${numBattens} vertical battens) | Exact Spacing: ${safeSpacing}`,
+    ];
+    downloadSpreadsheetPDF(
+      `Accent-Wall-${numPanels}panels`,
+      ["Material", "Quantity & Details", "Cost (USD)"],
+      rows,
+      "TOTAL DIY COST",
+      fmtUSD(totalCost),
+      specs
+    );
+  };
 
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-xl border border-gray-200 dark:border-zinc-800 p-6 md:p-8">
@@ -219,6 +249,16 @@ export default function USAAccentWallCalculator() {
             <i className="fas fa-lightbulb mt-0.5"></i>
             <p><strong>Pro Tip:</strong> Always measure your wall width in 3 different spots (top, middle, bottom) and use the smallest measurement. Walls are rarely perfectly square!</p>
           </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadPDF}
+            disabled={isDownloading}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white dark:bg-zinc-900 border-2 border-secondary dark:border-zinc-700 text-secondary dark:text-zinc-100 hover:bg-secondary hover:text-white font-bold text-sm transition-all cursor-pointer disabled:opacity-50"
+          >
+            <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-file-pdf"}`}></i>
+            <span>{isDownloading ? "Generating PDF..." : "Download Cut & Cost PDF"}</span>
+          </button>
         </div>
       </div>
     </div>

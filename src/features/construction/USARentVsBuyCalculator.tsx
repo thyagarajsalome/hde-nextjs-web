@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import Chart from "@/components/ui/Chart";
+import { useProjectActions } from "@/hooks/useProjectActions";
 
 interface YearSnapshot {
   year: number;
@@ -18,6 +19,7 @@ interface YearSnapshot {
 }
 
 export default function USARentVsBuyCalculator() {
+  const { downloadSpreadsheetPDF, isDownloading } = useProjectActions("usa-rent-vs-buy");
   const [rent, setRent] = useState(2500);
   const [homePrice, setHomePrice] = useState(400000);
   const [downPaymentPct, setDownPaymentPct] = useState(20);
@@ -171,6 +173,32 @@ export default function USARentVsBuyCalculator() {
     }).format(val);
 
   const buyingWins = simulation.netSavingsForBuying >= 0;
+
+  const handleDownloadPDF = () => {
+    const rows: (string | number)[][] = [
+      [`Total Rent Paid (${horizonYears} yrs)`, `Starts ${formatCurrency(rent)}/mo (+${rentGrowthPct}%/yr)`, formatCurrency(simulation.active.cumulativeRent)],
+      ["True Net Cost of Buying", buyingWins ? `Saves ${formatCurrency(simulation.netSavingsForBuying)} vs. renting` : `Costs ${formatCurrency(Math.abs(simulation.netSavingsForBuying))} more than renting`, formatCurrency(simulation.active.buyNetCost)],
+      ["Upfront Cash Required", `${downPaymentPct}% down + ${buyingClosingPct}% buyer closing`, formatCurrency(simulation.downPayment + simulation.buyingClosingCosts)],
+      ["Initial Monthly PITI + HOA", "Principal, interest, tax, insurance & HOA", formatCurrency(simulation.monthlyPitiHoa)],
+      ["Mortgage Interest Paid", `${loanTerm}-yr term @ ${interestRate}% APR`, formatCurrency(simulation.cumulativeInterest)],
+      ["Tax, Ins/HOA & Maintenance", `Over ${horizonYears} years`, formatCurrency(simulation.cumulativeTax + simulation.cumulativeInsuranceHoa + simulation.cumulativeMaintenance)],
+      ["Est. Home Value at Exit", `${appreciationPct}% annual appreciation`, formatCurrency(simulation.active.homeValue)],
+      ["Net Sale Proceeds", `After ${sellingCostPct}% selling costs & payoff`, formatCurrency(simulation.active.netProceeds)],
+      ["Estimated Break-Even Year", "Buy net cost <= cumulative rent", simulation.breakEvenYear !== null ? `Year ${simulation.breakEvenYear}` : "> 30 Years"],
+    ];
+    const specs = [
+      `Home Price: ${formatCurrency(homePrice)} | Down: ${downPaymentPct}% | Rate: ${interestRate}% (${loanTerm} yrs)`,
+      `Monthly Rent: ${formatCurrency(rent)} | Horizon: ${horizonYears} Years | Tax Rate: ${propertyTaxRate}%`,
+    ];
+    downloadSpreadsheetPDF(
+      `Rent-vs-Buy-${horizonYears}yr`,
+      ["Line Item", "Details", "Amount (USD)"],
+      rows,
+      buyingWins ? "NET SAVINGS (BUYING)" : "NET SAVINGS (RENTING)",
+      formatCurrency(Math.abs(simulation.netSavingsForBuying)),
+      specs
+    );
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -408,6 +436,15 @@ export default function USARentVsBuyCalculator() {
               Planning your next step? Check localized tax rates and required salary:
             </span>
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadPDF}
+                disabled={isDownloading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f2042] hover:bg-[#1a3360] text-white font-semibold cursor-pointer disabled:opacity-50"
+              >
+                <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-file-pdf"}`}></i>
+                <span>{isDownloading ? "Generating..." : "Download PDF"}</span>
+              </button>
               <Link
                 href="/real-estate"
                 className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold no-underline"

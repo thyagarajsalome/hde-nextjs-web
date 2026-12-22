@@ -4,8 +4,10 @@ import React, { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import Chart from "@/components/ui/Chart";
+import { useProjectActions } from "@/hooks/useProjectActions";
 
 export default function USASalaryCalculator() {
+  const { downloadSpreadsheetPDF, isDownloading } = useProjectActions("usa-salary-calculator");
   const [homePrice, setHomePrice] = useState(400000);
   const [downPaymentPct, setDownPaymentPct] = useState(20);
   const [interestRate, setInterestRate] = useState(6.5);
@@ -43,6 +45,31 @@ export default function USASalaryCalculator() {
   // Format helper
   const formatCurrency = (val: number) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(val);
+
+  const handleDownloadPDF = () => {
+    const rows: (string | number)[][] = [
+      ["Target Home Price", `${downPaymentPct}% down (${formatCurrency(downPayment)})`, formatCurrency(homePrice)],
+      ["Loan Principal", `${loanTerm}-yr fixed @ ${interestRate}% APR`, formatCurrency(principal)],
+      ["Monthly P&I Payment", "Principal & Interest", formatCurrency(monthlyPrincipalInterest)],
+      ["Monthly Property Tax", `${propertyTaxRate}% annual rate`, formatCurrency(monthlyPropertyTax)],
+      ["Monthly Home Insurance", "Estimated baseline", formatCurrency(monthlyInsurance)],
+      ["Total Monthly PITI", "Combined housing cost", formatCurrency(piti)],
+      ["Other Monthly Debts", "Auto, student loans, cards", formatCurrency(monthlyDebts)],
+      ["Gross Monthly Income Req.", `Limited by ${limitingFactor}`, formatCurrency(requiredMonthlyIncome)],
+    ];
+    const specs = [
+      `Home Price: ${formatCurrency(homePrice)} | Down: ${downPaymentPct}% | Rate: ${interestRate}%`,
+      `Tax Rate: ${propertyTaxRate}% | Monthly Debts: ${formatCurrency(monthlyDebts)}`,
+    ];
+    downloadSpreadsheetPDF(
+      `Salary-Needed-${Math.round(homePrice / 1000)}k`,
+      ["Line Item", "Details", "Amount (USD)"],
+      rows,
+      "REQUIRED ANNUAL SALARY",
+      formatCurrency(requiredAnnualSalary),
+      specs
+    );
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -121,10 +148,19 @@ export default function USASalaryCalculator() {
                   <span className="font-semibold text-gray-700">Other Monthly Debts</span>
                   <span className="font-black text-gray-900">{formatCurrency(monthlyDebts)}</span>
                 </div>
-                <div className="pt-4 border-t border-gray-200">
-                  <p className="text-sm text-gray-600 mb-2">
+                <div className="pt-4 border-t border-gray-200 space-y-3">
+                  <p className="text-sm text-gray-600 mb-0">
                     <strong>Note:</strong> Lenders prefer housing costs ≤ 28% and total debts ≤ 36% of gross income.
                   </p>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPDF}
+                    disabled={isDownloading}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0f2042] hover:bg-[#1a3360] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    <i className={`fas ${isDownloading ? "fa-spinner fa-spin" : "fa-file-pdf"}`}></i>
+                    <span>{isDownloading ? "Generating..." : "Download PDF Report"}</span>
+                  </button>
                 </div>
               </div>
             </div>
