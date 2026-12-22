@@ -230,7 +230,7 @@ export async function generateBankEstimatePDF(params: BankEstimateParams): Promi
     ],
     [
       "9. Doors, Windows & Joinery",
-      "Teak/Sal main door frame, flush flush internal doors, 3-track powder-coated aluminium/UPVC sliding windows",
+      "Teak/Sal main door frame, flush internal doors, 3-track powder-coated aluminium/UPVC sliding windows",
       "4%",
       formatINR(costs.main * 0.04),
     ],

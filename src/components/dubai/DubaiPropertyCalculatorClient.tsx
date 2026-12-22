@@ -203,7 +203,7 @@ export default function DubaiPropertyCalculatorClient({
     ];
 
     if (agentCommission > 0) {
-      rows.push(["Real Estate Broker Commission", "2% Agency Commission + 5% VAT", formatCurrency(agentCommission)]);
+      rows.push(["Real Estate Broker Commission", "2% Agency Commission (excl. 5% VAT)", formatCurrency(agentCommission)]);
     }
 
     if (nocFee > 0) {

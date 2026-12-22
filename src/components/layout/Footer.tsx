@@ -26,7 +26,7 @@ export default function Footer() {
   const showUsaSupportLink = (isUSPath || (isClient && (region === 'US' || isUSSubdomain))) && !isDubaiMode;
 
   return (
-    <footer className="footer bg-white border-t border-gray-100 pt-8 pb-4">
+    <footer className="footer bg-white border-t border-gray-100 pt-8 pb-4 print:hidden">
       <div className="container mx-auto px-4">
         
         {/* Main Footer Row */}

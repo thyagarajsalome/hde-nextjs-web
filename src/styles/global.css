@@ -1262,4 +1262,30 @@ select {
   .flooring-faq summary::before {
     transition: transform 0.2s ease;
   }
+}
+
+/* --- Global Print Styles (Clean Reports & Legal Agreements) --- */
+@media print {
+  header,
+  footer,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  table {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .overflow-hidden.rounded-xl.border {
+    overflow: visible !important;
+  }
 }

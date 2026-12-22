@@ -5,6 +5,11 @@ import { supabase } from '../config/supabaseClient';
 import { useUser } from '../context/UserContext';
 import { ProjectService } from '../services/projectService';
 import { useToast } from '../context/ToastContext';
+import {
+  formatAmountInWords,
+  resolvePdfDomain,
+  sanitizePdfText,
+} from '../utils/pdfFormat';
 
 export const useProjectActions = (projectType: string) => {
   const { user, credits, planTier, hasPaid, refreshProfile } = useUser();
@@ -116,59 +121,9 @@ export const useProjectActions = (projectType: string) => {
     }
   };
 
-  // --- Helper: Convert Number to Words (Region-aware) ---
+  // --- Region Helpers ---
   const isUSProject = projectType.startsWith('usa-');
   const isDubaiProject = projectType.startsWith('dubai-');
-
-  const convertNumberToWords = (amount: number | string): string => {
-    let num = 0;
-    if (typeof amount === "number") {
-      num = Math.round(amount);
-    } else {
-      const cleanStr = amount.replace(/[^0-9]/g, "");
-      num = parseInt(cleanStr, 10) || 0;
-    }
-
-    const currencyWord = isDubaiProject ? "Dirhams" : isUSProject ? "Dollars" : "Rupees";
-    if (num === 0) return `${currencyWord} Zero Only`;
-
-    const a = [
-      "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
-      "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"
-    ];
-    const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
-
-    function numToWordsIndian(n: number): string {
-      if (n < 20) return a[n];
-      if (n < 100) return b[Math.floor(n / 10)] + (n % 10 !== 0 ? " " + a[n % 10] : "");
-      if (n < 1000) return a[Math.floor(n / 100)] + " Hundred" + (n % 100 !== 0 ? " and " + numToWordsIndian(n % 100) : "");
-      // Indian system: Thousands, Lakhs, Crores
-      if (n < 100000) {
-        return numToWordsIndian(Math.floor(n / 1000)) + " Thousand" + (n % 1000 !== 0 ? " " + numToWordsIndian(n % 1000) : "");
-      }
-      if (n < 10000000) {
-        return numToWordsIndian(Math.floor(n / 100000)) + " Lakh" + (n % 100000 !== 0 ? " " + numToWordsIndian(n % 100000) : "");
-      }
-      return numToWordsIndian(Math.floor(n / 10000000)) + " Crore" + (n % 10000000 !== 0 ? " " + numToWordsIndian(n % 10000000) : "");
-    }
-
-    function numToWordsUS(n: number): string {
-      if (n < 20) return a[n];
-      if (n < 100) return b[Math.floor(n / 10)] + (n % 10 !== 0 ? " " + a[n % 10] : "");
-      if (n < 1000) return a[Math.floor(n / 100)] + " Hundred" + (n % 100 !== 0 ? " and " + numToWordsUS(n % 100) : "");
-      // US system: Thousands, Millions, Billions
-      if (n < 1000000) {
-        return numToWordsUS(Math.floor(n / 1000)) + " Thousand" + (n % 1000 !== 0 ? " " + numToWordsUS(n % 1000) : "");
-      }
-      if (n < 1000000000) {
-        return numToWordsUS(Math.floor(n / 1000000)) + " Million" + (n % 1000000 !== 0 ? " " + numToWordsUS(n % 1000000) : "");
-      }
-      return numToWordsUS(Math.floor(n / 1000000000)) + " Billion" + (n % 1000000000 !== 0 ? " " + numToWordsUS(n % 1000000000) : "");
-    }
-
-    const words = (isUSProject || isDubaiProject) ? numToWordsUS(num) : numToWordsIndian(num);
-    return `${currencyWord} ${words} Only`;
-  };
 
   // --- 3. NEW UNIVERSAL SPREADSHEET-STYLE PDF ---
   const downloadSpreadsheetPDF = async (
@@ -184,9 +139,14 @@ export const useProjectActions = (projectType: string) => {
     try {
       const jsPDF = (await import("jspdf")).default;
       const autoTable = (await import("jspdf-autotable")).default;
-      const doc = new jsPDF();
+      const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: isUSProject ? "letter" : "a4",
+      });
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
+      const pdfDomain = resolvePdfDomain(projectType);
 
       // --- Watermark ---
       doc.setTextColor(245, 245, 245);
@@ -211,7 +171,7 @@ export const useProjectActions = (projectType: string) => {
       doc.text("Home Design English", 26, 25);
       
       doc.setFontSize(9);
-      doc.text("www.homedesignenglish.com", 14, 30);
+      doc.text(pdfDomain, 14, 30);
       doc.text("Email: hdeadmin@gmail.com", 14, 35);
       
       const categoryLabel = `ESTIMATE REPORT`;
@@ -224,9 +184,11 @@ export const useProjectActions = (projectType: string) => {
       doc.text(projectType.toUpperCase(), pageWidth - 14 - doc.getTextWidth(projectType.toUpperCase()), 30);
 
       // --- Estimate Title ---
-      const titleText = projectName
-        .replace(/-/g, " ")
-        .replace(/\w\S*/g, (w) => w.replace(/^\w/, (c) => c.toUpperCase()));
+      const titleText = sanitizePdfText(
+        projectName
+          .replace(/-/g, " ")
+          .replace(/\w\S*/g, (w) => w.replace(/^\w/, (c) => c.toUpperCase()))
+      );
       doc.setFontSize(16);
       doc.setTextColor(30, 30, 30);
       doc.setFont("helvetica", "bold");
@@ -241,8 +203,9 @@ export const useProjectActions = (projectType: string) => {
       let specY = 59;
       if (projectSpecs.length > 0) {
         projectSpecs.forEach(spec => {
-          doc.text(spec, 14, specY);
-          specY += 5;
+          const lines = doc.splitTextToSize(sanitizePdfText(spec), pageWidth - 28);
+          doc.text(lines, 14, specY);
+          specY += lines.length * 4.5;
         });
       }
 
@@ -251,20 +214,19 @@ export const useProjectActions = (projectType: string) => {
       doc.setLineWidth(0.5);
       doc.line(14, specY + 2, pageWidth - 14, specY + 2);
 
-      // Sanitize Unicode currency symbols (e.g. ₹ becomes superscript 1 in jsPDF Helvetica)
-      const cleanVal = (val: any): string => {
-        if (val === null || val === undefined) return "";
-        return String(val).replace(/₹\s?/g, "Rs. ");
-      };
-
-      const cleanHeaders = headers.map(h => cleanVal(h));
-      const cleanRows = rows.map(r => r.map(c => cleanVal(c)));
+      // Sanitize Unicode characters for jsPDF Helvetica compatibility
+      const cleanHeaders = headers.map(h => sanitizePdfText(h));
+      const cleanRows = rows.map(r => r.map(c => sanitizePdfText(c)));
 
       let footData = undefined;
-      if (footerLabel && footerValue !== undefined) {
+      if (footerLabel && footerValue !== undefined && headers.length > 0) {
         const footRow = Array(headers.length).fill("");
-        footRow[headers.length - 2] = cleanVal(footerLabel);
-        footRow[headers.length - 1] = cleanVal(footerValue);
+        if (headers.length >= 2) {
+          footRow[headers.length - 2] = sanitizePdfText(footerLabel);
+          footRow[headers.length - 1] = sanitizePdfText(footerValue);
+        } else {
+          footRow[0] = `${sanitizePdfText(footerLabel)}: ${sanitizePdfText(footerValue)}`;
+        }
         footData = [footRow];
       }
 
@@ -285,7 +247,7 @@ export const useProjectActions = (projectType: string) => {
           fontStyle: "bold",
         },
         columnStyles: {
-          [headers.length - 1]: { halign: "right", fontStyle: "bold" }
+          [Math.max(0, headers.length - 1)]: { halign: "right", fontStyle: "bold" }
         },
         foot: footData,
         footStyles: {
@@ -294,33 +256,43 @@ export const useProjectActions = (projectType: string) => {
           fontStyle: "bold",
         },
         // Add Page Numbers in Footer
-        didDrawPage: function (data) {
+        didDrawPage: function () {
           doc.setFontSize(8);
           doc.setFont("helvetica", "italic");
           doc.setTextColor(150, 150, 150);
-          doc.text("Thank you for using Home Design English. This estimate is for reference based on local market factors.", 14, pageHeight - 10);
+          doc.text(`Generated by Home Design English (${pdfDomain}). Estimates reflect approximate local market factors.`, 14, pageHeight - 10);
           
           const pageStr = "Page " + doc.getNumberOfPages();
           doc.text(pageStr, pageWidth - 14 - doc.getTextWidth(pageStr), pageHeight - 10);
         }
       });
 
-      // Amount in Words (Highlighted Box)
-      const finalY = (doc as any).lastAutoTable.finalY || specY + 8;
-      if (footerValue && finalY + 25 < pageHeight) {
+      // Amount in Words (Wrapped Highlighted Box)
+      if (footerValue !== undefined && footerValue !== "") {
+        let boxStartY = ((doc as any).lastAutoTable?.finalY || specY + 8) + 8;
+        const words = formatAmountInWords(footerValue, projectType);
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "normal");
+        const wrappedWords = doc.splitTextToSize(words, pageWidth - 36);
+        const boxHeight = Math.max(18, 11 + wrappedWords.length * 4.5);
+
+        if (boxStartY + boxHeight > pageHeight - 16) {
+          doc.addPage();
+          boxStartY = 20;
+        }
+
         doc.setDrawColor(217, 164, 67);
         doc.setFillColor(255, 253, 245);
-        doc.roundedRect(14, finalY + 8, pageWidth - 28, 18, 2, 2, "FD");
+        doc.roundedRect(14, boxStartY, pageWidth - 28, boxHeight, 2, 2, "FD");
 
         doc.setFontSize(9);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(30, 30, 30);
-        const words = convertNumberToWords(footerValue);
-        doc.text(`Total Amount in Words:`, 18, finalY + 14);
+        doc.text("Total Amount in Words:", 18, boxStartY + 6);
         
         doc.setFont("helvetica", "normal");
         doc.setTextColor(60, 60, 60);
-        doc.text(words, 18, finalY + 21);
+        doc.text(wrappedWords, 18, boxStartY + 12);
       }
 
       doc.save(`${projectName.replace(/\s+/g, "-")}.pdf`);

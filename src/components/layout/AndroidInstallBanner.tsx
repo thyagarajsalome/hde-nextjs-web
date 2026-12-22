@@ -61,7 +61,7 @@ export default function AndroidInstallBanner() {
   return (
     <aside
       aria-label="Install HDE Android App"
-      className="fixed inset-x-3 z-40 pointer-events-none motion-reduce:transition-none"
+      className="fixed inset-x-3 z-40 pointer-events-none motion-reduce:transition-none print:hidden"
       style={{
         bottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))",
         paddingLeft: "env(safe-area-inset-left, 0px)",
