@@ -143,10 +143,10 @@ export default function Footer() {
 
             {/* USA Real Estate Calculators (Hidden on Dubai Mode) */}
             {!isDubaiMode && (
-              <div className="space-y-2">
+              <div className={`space-y-2 ${isUSRoute || isUSSubdomain ? 'md:col-span-3' : ''}`}>
                 <p className="font-bold text-gray-900 uppercase text-[11px] tracking-wider flex items-center gap-1.5">
                   <span>🇺🇸</span>
-                  <span>USA Real Estate Tools</span>
+                  <span>USA Real Estate Tools &amp; Guides</span>
                 </p>
                 <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500">
                   <Link href="/real-estate" prefetch={false} className="hover:text-primary font-bold text-primary">All USA Calculators</Link>
@@ -162,6 +162,12 @@ export default function Footer() {
                   <Link href="/real-estate/florida" prefetch={false} className="hover:text-primary font-semibold">Florida Hub</Link>
                   <span>&bull;</span>
                   <Link href="/real-estate/california" prefetch={false} className="hover:text-primary font-semibold">California Hub</Link>
+                  <span>&bull;</span>
+                  <Link href="/blog/rent-vs-buy-a-house-in-2026" className="hover:text-primary transition-colors">Rent vs. Buy Guide</Link>
+                  <span>&bull;</span>
+                  <Link href="/blog/barndominium-cost-per-square-foot-guide-2026" className="hover:text-primary transition-colors">Barndominium Guide</Link>
+                  <span>&bull;</span>
+                  <Link href="/blog/kitchen-renovation-costs-guide" className="hover:text-primary transition-colors">Kitchen Cost Guide</Link>
                 </div>
                 <div className="flex flex-wrap gap-x-2 gap-y-1 text-gray-500 pt-1">
                   <Link href="/real-estate/rent-vs-buy-in-austin-texas" prefetch={false} className="hover:text-primary transition-colors">Austin</Link>

@@ -11,6 +11,7 @@ interface CalculatorTabsProps {
   activeCalculator: CalculatorType;
   setActiveCalculator: (calculator: CalculatorType) => void;
   hasPaid: boolean;
+  initialRegion?: "IN" | "US" | "AE";
 }
 
 interface TabItem {
@@ -22,7 +23,14 @@ interface TabItem {
   tagline?: string;
 }
 
-const INDIA_CATEGORIES = [
+interface CategoryItem {
+  id: string;
+  name: string;
+  icon: string;
+  isPro?: boolean;
+}
+
+const INDIA_CATEGORIES: CategoryItem[] = [
   { id: "all", name: "All Tools", icon: "fas fa-th-large" },
   { id: "civil", name: "🏗️ Civil Construction & Core Trades", icon: "fas fa-hard-hat" },
   { id: "interiors", name: "🛋️ Interiors & Renovation", icon: "fas fa-couch", isPro: true },
@@ -50,30 +58,30 @@ const INDIA_CALCULATORS: TabItem[] = [
   { id: "india-emi",       name: "Home Loan EMI",       icon: "fas fa-university",  reqTier: 0, category: "finance", tagline: "SBI/HDFC bank comparison & schedule" },
 ];
 
-const USA_CATEGORIES = [
+const USA_CATEGORIES: CategoryItem[] = [
   { id: "all", name: "All Tools", icon: "fas fa-th-large" },
   { id: "realty", name: "🏡 Realty & Finance", icon: "fas fa-house-chimney" },
-  { id: "remodel", name: "✨ Remodeling & Luxury", icon: "fas fa-crown", isPro: true },
+  { id: "remodel", name: "✨ Remodeling & Luxury", icon: "fas fa-crown" },
   { id: "trades", name: "🔨 Trades & Exterior", icon: "fas fa-hammer" },
 ];
 
 const USA_CALCULATORS: TabItem[] = [
   // 🏡 Realty & Finance (Top-of-funnel traffic magnets - 100% FREE)
   { id: "usa-barndominium",       name: "Barndominium & Barn",icon: "fas fa-warehouse",           reqTier: 0, category: "realty",  tagline: "Metal barn home & rural site prep" },
-  { id: "usa-rent-vs-buy",        name: "Rent vs. Buy",       icon: "fas fa-balance-scale",        reqTier: 0, category: "realty",  tagline: "5-year wealth & equity comparison" },
+  { id: "usa-rent-vs-buy",        name: "Rent vs. Buy",       icon: "fas fa-balance-scale",        reqTier: 0, category: "realty",  tagline: "Break-even & equity comparison" },
   { id: "usa-salary-calculator", name: "Salary Needed",      icon: "fas fa-money-bill-wave",      reqTier: 0, category: "realty",  tagline: "28/36 DTI home affordability" },
   { id: "usa-property-tax",      name: "Property Tax",       icon: "fas fa-file-invoice-dollar",  reqTier: 0, category: "realty",  tagline: "County tax & monthly escrow" },
   { id: "usa-remodel-roi",       name: "Remodel ROI",        icon: "fas fa-chart-line",           reqTier: 0, category: "realty",  tagline: "Resale value & equity return" },
 
-  // ✨ Remodeling & Luxury (High-ticket projects $15k-$150k+ - PRO SUITE)
-  { id: "usa-kitchen-remodel",   name: "Kitchen Remodel",    icon: "fas fa-utensils",             reqTier: 1, category: "remodel", tagline: "Cabinets, quartz & chef appliances" },
-  { id: "usa-bathroom-remodel",  name: "Bathroom Remodel",   icon: "fas fa-bath",                 reqTier: 1, category: "remodel", tagline: "Walk-in shower, tile & vanity" },
-  { id: "usa-interior-design",   name: "Interior Design",    icon: "fas fa-couch",                reqTier: 1, category: "remodel", tagline: "Whole-home luxury furniture & decor" },
-  { id: "usa-home-addition",     name: "Home Addition",      icon: "fas fa-house-user",           reqTier: 1, category: "remodel", tagline: "Framing, foundation & exterior" },
-  { id: "usa-roofing",           name: "Roofing & Shingles", icon: "fas fa-home",                 reqTier: 1, category: "remodel", tagline: "Architectural squares & underlayment" },
-  { id: "usa-swimming-pool",     name: "Swimming Pool",      icon: "fas fa-swimming-pool",        reqTier: 1, category: "remodel", tagline: "Gunite shell, decking & heater" },
-  { id: "usa-pickleball-court",  name: "Pickleball Court",   icon: "fas fa-table-tennis",         reqTier: 1, category: "remodel", tagline: "Post-tension pad & tournament turf" },
-  { id: "usa-outdoor-kitchen",   name: "Outdoor Kitchen",    icon: "fas fa-fire-burner",          reqTier: 1, category: "remodel", tagline: "Masonry island, grill & utilities" },
+  // ✨ Remodeling & Luxury (Free to calculate; PDF/Cloud Save via Pro)
+  { id: "usa-kitchen-remodel",   name: "Kitchen Remodel",    icon: "fas fa-utensils",             reqTier: 0, category: "remodel", tagline: "Cabinets, quartz & chef appliances" },
+  { id: "usa-bathroom-remodel",  name: "Bathroom Remodel",   icon: "fas fa-bath",                 reqTier: 0, category: "remodel", tagline: "Walk-in shower, tile & vanity" },
+  { id: "usa-interior-design",   name: "Interior Design",    icon: "fas fa-couch",                reqTier: 0, category: "remodel", tagline: "Whole-home luxury furniture & decor" },
+  { id: "usa-home-addition",     name: "Home Addition",      icon: "fas fa-house-user",           reqTier: 0, category: "remodel", tagline: "Framing, foundation & exterior" },
+  { id: "usa-roofing",           name: "Roofing & Shingles", icon: "fas fa-home",                 reqTier: 0, category: "remodel", tagline: "Architectural squares & underlayment" },
+  { id: "usa-swimming-pool",     name: "Swimming Pool",      icon: "fas fa-swimming-pool",        reqTier: 0, category: "remodel", tagline: "Gunite shell, decking & heater" },
+  { id: "usa-pickleball-court",  name: "Pickleball Court",   icon: "fas fa-table-tennis",         reqTier: 0, category: "remodel", tagline: "Post-tension pad & tournament turf" },
+  { id: "usa-outdoor-kitchen",   name: "Outdoor Kitchen",    icon: "fas fa-fire-burner",          reqTier: 0, category: "remodel", tagline: "Masonry island, grill & utilities" },
 
   // 🔨 Trades & Exterior (Core construction & site trades - 100% FREE)
   { id: "usa-framing",           name: "Framing & Drywall",  icon: "fas fa-hammer",               reqTier: 0, category: "trades",  tagline: "Studs, plates & sheetrock takeoff" },
@@ -84,19 +92,20 @@ const USA_CALCULATORS: TabItem[] = [
   { id: "usa-garden-bed",        name: "Garden Bed & Soil",  icon: "fas fa-leaf",                 reqTier: 0, category: "trades",  tagline: "Topsoil, mulch & cubic yards" },
 ];
 
-const CalculatorTabs: React.FC<CalculatorTabsProps> = ({ activeCalculator, setActiveCalculator, hasPaid }) => {
+const CalculatorTabs: React.FC<CalculatorTabsProps> = ({ activeCalculator, setActiveCalculator, hasPaid, initialRegion }) => {
   const { region } = useRegion();
   const { planTier, role } = useUser();
   const isUserPaid = Boolean(hasPaid || role === 'admin' || (planTier && planTier !== 'free'));
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
-  const CALCULATORS = region === 'US' ? USA_CALCULATORS : INDIA_CALCULATORS;
-  const CATEGORIES = region === 'US' ? USA_CATEGORIES : INDIA_CATEGORIES;
+  const effectiveRegion = region || initialRegion || "IN";
+  const CALCULATORS = effectiveRegion === 'US' ? USA_CALCULATORS : INDIA_CALCULATORS;
+  const CATEGORIES = effectiveRegion === 'US' ? USA_CATEGORIES : INDIA_CATEGORIES;
 
   // Reset category filter whenever region switches
   useEffect(() => {
     setSelectedCategory("all");
-  }, [region]);
+  }, [effectiveRegion]);
 
   useEffect(() => {
     // If we switched regions, ensure the active calculator is valid for this region
@@ -116,18 +125,18 @@ const CalculatorTabs: React.FC<CalculatorTabsProps> = ({ activeCalculator, setAc
       }
     }
 
-    if (region === 'US' && !usaCalcs.includes(activeCalculator)) {
+    if (effectiveRegion === 'US' && !usaCalcs.includes(activeCalculator)) {
       setActiveCalculator('usa-rent-vs-buy');
-    } else if (region === 'IN' && usaCalcs.includes(activeCalculator)) {
+    } else if (effectiveRegion === 'IN' && usaCalcs.includes(activeCalculator)) {
       setActiveCalculator('construction');
     }
-  }, [region, activeCalculator, setActiveCalculator]);
+  }, [effectiveRegion, activeCalculator, setActiveCalculator]);
 
   const handleTabClick = (id: CalculatorType) => {
     setActiveCalculator(id);
 
     // If active calculator is selected outside the currently filtered category, align category filter
-    const list = region === 'US' ? USA_CALCULATORS : INDIA_CALCULATORS;
+    const list = effectiveRegion === 'US' ? USA_CALCULATORS : INDIA_CALCULATORS;
     const found = list.find(c => c.id === id);
     if (found && selectedCategory !== 'all' && found.category !== selectedCategory) {
       setSelectedCategory(found.category);
@@ -136,7 +145,7 @@ const CalculatorTabs: React.FC<CalculatorTabsProps> = ({ activeCalculator, setAc
     trackEvent("calculator_tab_selected", {
       calculator_id: id,
       category: found?.category || selectedCategory,
-      region: region || "IN",
+      region: effectiveRegion,
       is_pro: Boolean(found && found.reqTier > 0 && !isUserPaid),
     });
   };
@@ -145,7 +154,7 @@ const CalculatorTabs: React.FC<CalculatorTabsProps> = ({ activeCalculator, setAc
     setSelectedCategory(catId);
     trackEvent("calculator_category_selected", {
       category: catId,
-      region: region || "IN",
+      region: effectiveRegion,
     });
     if (catId !== 'all') {
       const inCat = CALCULATORS.filter(c => c.category === catId);
@@ -175,28 +184,34 @@ const CalculatorTabs: React.FC<CalculatorTabsProps> = ({ activeCalculator, setAc
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            <span className="font-extrabold text-gray-900 dark:text-zinc-100">Calculators 100% Free</span>
+            <span className="font-extrabold text-gray-900 dark:text-zinc-100">
+              {effectiveRegion === 'US' ? 'All 19 USA Calculators Free' : 'Calculators 100% Free'}
+            </span>
           </div>
           <span className="hidden sm:inline text-gray-300 dark:text-zinc-600">•</span>
           <div className="flex items-center gap-1.5 flex-wrap text-gray-600 dark:text-zinc-400 font-medium">
-            <span className="font-bold text-[#0f2042] dark:text-[#c5a059]">Pro Benefits:</span>
+            <span className="font-bold text-[#0f2042] dark:text-[#c5a059]">Pro Optional:</span>
             <span className="bg-[#c5a059]/15 dark:bg-[#c5a059]/20 text-[#0f2042] dark:text-[#c5a059] border border-[#c5a059]/30 px-2 py-0.5 rounded-md text-[11px] font-bold">💾 Cloud Saves</span>
-            <span className="bg-[#c5a059]/15 dark:bg-[#c5a059]/20 text-[#0f2042] dark:text-[#c5a059] border border-[#c5a059]/30 px-2 py-0.5 rounded-md text-[11px] font-bold">📄 Bank &amp; Contractor PDFs</span>
-            <span className="bg-[#c5a059]/15 dark:bg-[#c5a059]/20 text-[#0f2042] dark:text-[#c5a059] border border-[#c5a059]/30 px-2 py-0.5 rounded-md text-[11px] font-bold">🧱 7-Phase BOQ</span>
+            <span className="bg-[#c5a059]/15 dark:bg-[#c5a059]/20 text-[#0f2042] dark:text-[#c5a059] border border-[#c5a059]/30 px-2 py-0.5 rounded-md text-[11px] font-bold">
+              {effectiveRegion === 'US' ? '📄 Contractor PDF Exports' : '📄 Bank & Contractor PDFs'}
+            </span>
+            {effectiveRegion !== 'US' && (
+              <span className="bg-[#c5a059]/15 dark:bg-[#c5a059]/20 text-[#0f2042] dark:text-[#c5a059] border border-[#c5a059]/30 px-2 py-0.5 rounded-md text-[11px] font-bold">🧱 7-Phase BOQ</span>
+            )}
             <span className="bg-[#c5a059]/15 dark:bg-[#c5a059]/20 text-[#0f2042] dark:text-[#c5a059] border border-[#c5a059]/30 px-2 py-0.5 rounded-md text-[11px] font-bold">♾️ Lifetime Access</span>
           </div>
         </div>
         <div className="flex items-center gap-2.5 w-full md:w-auto justify-end">
           <Link
             href="/upgrade#compare"
-            onClick={() => trackEvent("upgrade_cta_clicked", { source: "calculator_tabs_bar", cta: "compare_plans", region: region || "IN" })}
+            onClick={() => trackEvent("upgrade_cta_clicked", { source: "calculator_tabs_bar", cta: "compare_plans", region: effectiveRegion })}
             className="text-xs font-bold text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-zinc-200 underline whitespace-nowrap"
           >
             Compare Plans
           </Link>
           <Link
             href="/upgrade"
-            onClick={() => trackEvent("upgrade_cta_clicked", { source: "calculator_tabs_bar", cta: isUserPaid ? "pro_active" : "go_pro", region: region || "IN" })}
+            onClick={() => trackEvent("upgrade_cta_clicked", { source: "calculator_tabs_bar", cta: isUserPaid ? "pro_active" : "go_pro", region: effectiveRegion })}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-[#c5a059] hover:bg-[#b38e47] text-white shadow-xs hover:shadow-md transition-all no-underline shrink-0 cursor-pointer border border-[#b38e47]/30"
           >
             <i className="fas fa-crown text-[10px] text-white"></i>

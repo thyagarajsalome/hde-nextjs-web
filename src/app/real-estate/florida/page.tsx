@@ -40,19 +40,19 @@ export default function FloridaHubPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://www.homedesignenglish.com',
+        item: 'https://us.homedesignenglish.com',
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'Real Estate Calculators',
-        item: 'https://www.homedesignenglish.com/real-estate',
+        item: 'https://us.homedesignenglish.com/real-estate',
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: 'Florida',
-        item: 'https://www.homedesignenglish.com/real-estate/florida',
+        item: 'https://us.homedesignenglish.com/real-estate/florida',
       },
     ],
   };

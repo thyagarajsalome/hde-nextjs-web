@@ -104,8 +104,30 @@ describe('SEO Routing & Slug Parsers', () => {
   it('imports DUBAI_HOME_FAQS in homepage server component from shared server-safe data module', () => {
     const pageSrc = fs.readFileSync(path.resolve(__dirname, '../src/app/page.tsx'), 'utf-8');
     const faqDataSrc = fs.readFileSync(path.resolve(__dirname, '../src/data/dubaiHomeFaqs.ts'), 'utf-8');
+    const usaFaqDataSrc = fs.readFileSync(path.resolve(__dirname, '../src/data/usaHomeFaqs.ts'), 'utf-8');
     expect(pageSrc).toContain('@/data/dubaiHomeFaqs');
+    expect(pageSrc).toContain('@/data/usaHomeFaqs');
     expect(pageSrc).not.toMatch(/import\s+FAQ,\s*\{\s*DUBAI_HOME_FAQS\s*\}/);
     expect(faqDataSrc).not.toContain('"use client"');
+    expect(usaFaqDataSrc).not.toContain('"use client"');
+  });
+
+  it('keeps all USA calculators unlocked free and uses us.homedesignenglish.com in real-estate JSON-LD', () => {
+    const tiersSrc = fs.readFileSync(path.resolve(__dirname, '../src/config/calculatorTiers.ts'), 'utf-8');
+    const tabsSrc = fs.readFileSync(path.resolve(__dirname, '../src/features/construction/CalculatorTabs.tsx'), 'utf-8');
+    expect(tiersSrc).not.toMatch(/'usa-[a-z-]+',\s*$/m);
+    expect(tabsSrc).toContain('initialRegion?: "IN" | "US" | "AE"');
+    expect(tabsSrc).toContain('const effectiveRegion = region || initialRegion || "IN"');
+
+    const hubFiles = [
+      '../src/app/real-estate/page.tsx',
+      '../src/app/real-estate/texas/page.tsx',
+      '../src/app/real-estate/florida/page.tsx',
+      '../src/app/real-estate/california/page.tsx',
+    ];
+    hubFiles.forEach((rel) => {
+      const content = fs.readFileSync(path.resolve(__dirname, rel), 'utf-8');
+      expect(content, `${rel} should not leak www domain in US real-estate schema`).not.toContain('www.homedesignenglish.com');
+    });
   });
 });

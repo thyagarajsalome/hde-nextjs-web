@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import Hero from "@/components/layout/Hero";
 import FAQ from "@/components/layout/FAQ";
 import { DUBAI_HOME_FAQS } from "@/data/dubaiHomeFaqs";
+import { USA_HOME_FAQS } from "@/data/usaHomeFaqs";
 import CalculatorFeature from "@/components/layout/CalculatorFeature";
 import { supabase } from "@/config/supabaseClient";
 
@@ -89,7 +90,7 @@ export default async function HomePage() {
   const initialRegion = isUS ? "US" : isDubai ? "AE" : "IN";
   const { data: banners } = await supabase.from('hero_banners').select('*').order('created_at', { ascending: false }).limit(2);
 
-  const dubaiSchemas = isDubai
+  const regionSchemas = isDubai
     ? [
         {
           "@context": "https://schema.org",
@@ -112,11 +113,34 @@ export default async function HomePage() {
           })),
         },
       ]
+    : isUS
+    ? [
+        {
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          name: "HDE USA Real Estate & Home Building Cost Calculators",
+          url: "https://us.homedesignenglish.com",
+          applicationCategory: "RealEstateApplication",
+          operatingSystem: "All",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          description:
+            "Free 2026 USA real estate and remodeling calculators: Rent vs. Buy, Salary Needed, Property Tax, Barndominium, Kitchen & Bathroom Remodel, Roofing, Framing, and 3D Flooring Visualizer.",
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: USA_HOME_FAQS.map((faq) => ({
+            "@type": "Question",
+            name: faq.question,
+            acceptedAnswer: { "@type": "Answer", text: faq.answer },
+          })),
+        },
+      ]
     : [];
 
   return (
     <>
-      {dubaiSchemas.map((schema, idx) => (
+      {regionSchemas.map((schema, idx) => (
         <script
           key={idx}
           type="application/ld+json"

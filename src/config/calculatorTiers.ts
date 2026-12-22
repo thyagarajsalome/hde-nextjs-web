@@ -7,14 +7,6 @@ export const PRO_CALCULATOR_IDS = new Set<string>([
   'interior',
   'flooring',
   'painting',
-  'usa-kitchen-remodel',
-  'usa-bathroom-remodel',
-  'usa-interior-design',
-  'usa-roofing',
-  'usa-home-addition',
-  'usa-swimming-pool',
-  'usa-pickleball-court',
-  'usa-outdoor-kitchen'
 ]);
 
 export const isProCalculator = (id: string): boolean => {

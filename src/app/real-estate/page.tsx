@@ -177,7 +177,7 @@ export default function USRealEstateHub() {
     '@type': 'CollectionPage',
     name: 'USA Real Estate Calculators & Construction Cost Estimators (2026)',
     description: 'Free, accurate 2026 real estate and remodeling calculators for top US markets.',
-    url: 'https://www.homedesignenglish.com/real-estate',
+    url: 'https://us.homedesignenglish.com/real-estate',
     hasPart: TOOLS.map(t => ({
       '@type': 'WebApplication',
       name: t.name,
@@ -200,13 +200,13 @@ export default function USRealEstateHub() {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: 'https://www.homedesignenglish.com',
+        item: 'https://us.homedesignenglish.com',
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'Real Estate Calculators',
-        item: 'https://www.homedesignenglish.com/real-estate',
+        item: 'https://us.homedesignenglish.com/real-estate',
       },
     ],
   };

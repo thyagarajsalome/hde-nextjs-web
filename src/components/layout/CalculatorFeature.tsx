@@ -394,6 +394,7 @@ export default function CalculatorFeature({
         activeCalculator={activeCalculator}
         setActiveCalculator={setActiveCalculator}
         hasPaid={hasPaid}
+        initialRegion={effectiveRegion === "US" ? "US" : effectiveRegion === "AE" ? "AE" : "IN"}
       />
 
       <div
@@ -403,6 +404,128 @@ export default function CalculatorFeature({
       >
         {renderCalculator()}
       </div>
+
+      {/* USA Hub Directory & 2026 Homeowner Guides (SEO Internal Link Architecture) */}
+      {effectiveRegion === "US" && (
+        <section className="mt-14 pt-12 border-t border-gray-200 dark:border-zinc-800 space-y-10">
+          <div className="text-center max-w-2xl mx-auto">
+            <span className="text-xs font-bold uppercase tracking-wider text-primary bg-primary/10 px-3 py-1.5 rounded-full">
+              🇺🇸 Localized 2026 Housing &amp; Remodel Data
+            </span>
+            <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-zinc-100 mt-3 mb-2">
+              Explore USA State Hubs &amp; City Calculators
+            </h2>
+            <p className="text-gray-600 dark:text-zinc-400 text-sm">
+              Jump directly to state-specific tax, affordability, barndominium, flooring, and remodel estimators—all 100% free to calculate.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Link
+              href="/flooring-visualizer"
+              className="p-5 rounded-2xl bg-gradient-to-br from-[#0f2042] to-[#1a3360] text-white border border-[#c5a059]/40 shadow-sm hover:shadow-md transition-all no-underline group"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#c5a059] block mb-1">
+                Interactive Tool
+              </span>
+              <h3 className="text-base font-extrabold text-white group-hover:text-amber-200 transition-colors">
+                3D Flooring Visualizer &rarr;
+              </h3>
+              <p className="text-xs text-slate-300 mt-1">
+                Preview Hardwood, LVP, Tile &amp; Carpet in Living Rooms and Kitchens.
+              </p>
+            </Link>
+
+            <Link
+              href="/real-estate/texas"
+              className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 hover:border-[#c5a059] shadow-xs hover:shadow-md transition-all no-underline group"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                19 Cities
+              </span>
+              <h3 className="text-base font-extrabold text-[#0f2042] dark:text-zinc-100 group-hover:text-primary transition-colors">
+                Texas Calculators Hub &rarr;
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-zinc-400 mt-1">
+                Austin, Dallas, Houston, Plano, Frisco, San Antonio &amp; more.
+              </p>
+            </Link>
+
+            <Link
+              href="/real-estate/florida"
+              className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 hover:border-[#c5a059] shadow-xs hover:shadow-md transition-all no-underline group"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                4 Major Metros
+              </span>
+              <h3 className="text-base font-extrabold text-[#0f2042] dark:text-zinc-100 group-hover:text-primary transition-colors">
+                Florida Calculators Hub &rarr;
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-zinc-400 mt-1">
+                Miami, Orlando, Tampa &amp; Jacksonville pools, taxes &amp; remodels.
+              </p>
+            </Link>
+
+            <Link
+              href="/real-estate/california"
+              className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 hover:border-[#c5a059] shadow-xs hover:shadow-md transition-all no-underline group"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                3 Major Metros
+              </span>
+              <h3 className="text-base font-extrabold text-[#0f2042] dark:text-zinc-100 group-hover:text-primary transition-colors">
+                California Calculators Hub &rarr;
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-zinc-400 mt-1">
+                Los Angeles, San Diego &amp; San Francisco Prop 13 &amp; ADUs.
+              </p>
+            </Link>
+          </div>
+
+          <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-zinc-100">
+                2026 USA Cost Guides &amp; Popular City Tools
+              </h3>
+              <Link
+                href="/real-estate"
+                className="text-xs font-bold text-primary hover:underline"
+              >
+                View All 400+ City Calculators &rarr;
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <Link href="/blog/rent-vs-buy-a-house-in-2026" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Rent vs. Buy a House in 2026: Break-Even Analysis &rarr;
+              </Link>
+              <Link href="/blog/how-much-salary-do-you-need-to-buy-a-house-in-2026" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Salary Needed to Buy a House in 2026 (28/36 Rule) &rarr;
+              </Link>
+              <Link href="/blog/barndominium-cost-per-square-foot-guide-2026" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Barndominium Cost Per Sq.Ft Guide (2026) &rarr;
+              </Link>
+              <Link href="/blog/kitchen-renovation-costs-guide" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Kitchen Renovation Cost Breakdown (US Guide) &rarr;
+              </Link>
+              <Link href="/blog/bathroom-remodel-cost-breakdown-2026" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Bathroom Remodel Costs &amp; Labor Breakdown (2026) &rarr;
+              </Link>
+              <Link href="/blog/roofing-shingles-cost-calculator-estimator" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Roofing &amp; Shingles Replacement Cost Guide &rarr;
+              </Link>
+              <Link href="/blog/home-addition-contractors-cost" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Home Addition &amp; Expansion Cost Estimates &rarr;
+              </Link>
+              <Link href="/blog/swimming-pool-construction-costs" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Swimming Pool Construction Cost Guide (Gunite &amp; Fiberglass) &rarr;
+              </Link>
+              <Link href="/blog/home-depot-carpet-installation-cost-vs-local" className="p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-[#c5a059] font-semibold text-slate-800 transition-colors no-underline">
+                Home Depot Carpet Install vs. Local Contractors &rarr;
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
