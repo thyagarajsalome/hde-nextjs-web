@@ -142,4 +142,14 @@ describe('SEO Routing & Slug Parsers', () => {
     expect(featureSrc).toContain('effectiveRegion === "US" && (');
     expect(featureSrc).toContain('buy_coffee_clicked');
   });
+
+  it('includes IN, US, and AE blog posts plus /bangalore/faq in sitemap.ts', () => {
+    const sitemapSrc = fs.readFileSync(path.resolve(__dirname, '../src/app/sitemap.ts'), 'utf-8');
+    expect(sitemapSrc).toContain("r === 'IN' || r === 'INDIA' || r === 'GLOBAL' || !r");
+    expect(sitemapSrc).toContain("r === 'US' || r === 'USA' || r === 'GLOBAL'");
+    expect(sitemapSrc).toContain("r === 'AE' || r === 'UAE' || r === 'DUBAI' || r === 'GLOBAL'");
+    expect(sitemapSrc).toContain('/bangalore/faq');
+    expect(sitemapSrc).toContain('/flooring-visualizer');
+    expect(sitemapSrc).toContain('/real-estate/flooring-cost-in-');
+  });
 });

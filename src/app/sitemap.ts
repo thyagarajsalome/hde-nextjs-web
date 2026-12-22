@@ -124,7 +124,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const blogPosts = getAllPosts();
     const usBlogRoutes: MetadataRoute.Sitemap = blogPosts
-      .filter(p => p.meta.region?.toUpperCase() === 'US' || p.meta.region?.toUpperCase() === 'GLOBAL')
+      .filter(p => {
+        const r = p.meta.region?.toUpperCase();
+        return r === 'US' || r === 'USA' || r === 'GLOBAL';
+      })
       .map(p => ({
         url: `${BASE_URL}/blog/${p.slug}`,
         lastModified: p.meta.date && !isNaN(Date.parse(p.meta.date)) ? new Date(p.meta.date) : new Date(),
@@ -260,7 +263,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...blogPosts
         .filter(p => {
           const r = p.meta.region?.toUpperCase();
-          return r === 'AE' || r === 'UAE' || r === 'GLOBAL';
+          return r === 'AE' || r === 'UAE' || r === 'DUBAI' || r === 'GLOBAL';
         })
         .map(p => ({
           url: `${BASE_URL}/blog/${p.slug}`,
@@ -420,6 +423,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.85,
+    },
+    {
+      url: `${BASE_URL}/bangalore/faq`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.8,
     }
   ];
 
@@ -495,7 +504,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const blogRoutes: MetadataRoute.Sitemap = blogPosts
-    .filter(p => p.meta.region?.toUpperCase() === 'INDIA' || p.meta.region?.toUpperCase() === 'GLOBAL' || !p.meta.region)
+    .filter(p => {
+      const r = p.meta.region?.toUpperCase();
+      return r === 'IN' || r === 'INDIA' || r === 'GLOBAL' || !r;
+    })
     .map((post) => {
       const isValidDate = post.meta.date && !isNaN(Date.parse(post.meta.date));
       const isPillar = PILLAR_GUIDES.includes(post.slug);
