@@ -176,7 +176,7 @@ export const ConstructionCalculator = ({ projectData }: { projectData?: any }) =
     setPaymentFeedback("Compiling official bank estimation & BOQ PDF...");
     try {
       await generateBankEstimatePDF({
-        clientName: borrowerName.trim() || (user?.user_metadata?.full_name as string) || user?.email || "Home Construction Borrower",
+        clientName: borrowerName.trim() || undefined,
         siteLocation: siteAddress.trim() || (detectedCityName ? `${detectedCityName}, India` : "Residential Plot, India"),
         builtUpArea: parsedArea,
         floors: numFloors,

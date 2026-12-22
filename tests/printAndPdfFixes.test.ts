@@ -65,6 +65,9 @@ describe('Print & PDF Output Fixes', () => {
     expect(cssSrc).toContain('@media print');
     expect(cssSrc).toContain('min-width: 0 !important');
     expect(bankPdfSrc).not.toContain('flush flush');
+    expect(bankPdfSrc).toContain('isDefaultClientName');
+    const constructionSrc = fs.readFileSync(path.resolve(__dirname, '../src/features/construction/ConstructionCalculator.tsx'), 'utf-8');
+    expect(constructionSrc).toContain('clientName: borrowerName.trim() || undefined');
     expect(dubaiCalcSrc).not.toContain('2% Agency Commission + 5% VAT');
     expect(actionsSrc).toContain('format: isUSProject ? "letter" : "a4"');
     expect(actionsSrc).toContain('splitTextToSize');

@@ -530,7 +530,17 @@ export async function generateBankEstimatePDF(params: BankEstimateParams): Promi
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.5);
   doc.setTextColor(100, 100, 100);
-  doc.text("Name: " + clientName.slice(0, 22), b1X + 4, signY + 13);
+  const isDefaultClientName =
+    !clientName ||
+    clientName === "Property Owner / Borrower" ||
+    clientName === "Home Construction Borrower";
+  doc.text(
+    isDefaultClientName
+      ? "Name: ________________________"
+      : "Name: " + clientName.slice(0, 22),
+    b1X + 4,
+    signY + 13
+  );
   doc.text("Signature: ______________________", b1X + 4, signY + 28);
   doc.text("Date: " + currentDate, b1X + 4, signY + 34);
 
