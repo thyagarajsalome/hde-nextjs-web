@@ -8,7 +8,9 @@ import {
   verifyRsaLicenseKey,
 } from "../src/utils/licenseSecurity";
 import {
+  computeLicenseSummary,
   computeTelemetryStats,
+  computeUniqueTelemetryCounts,
   isTestTelemetryEvent,
 } from "../src/utils/licenseTelemetryFilter";
 
@@ -88,5 +90,45 @@ describe("License API & Telemetry Security Guards", () => {
     expect(stats.failed).toBe(0);
     expect(stats.recentFailures).toBe(0);
     expect(stats.uniqueMachines).toBe(1);
+  });
+
+  it("separates unique paid licenses from free trials and creator/test keys", () => {
+    const now = Date.now();
+    const iso = new Date(now).toISOString();
+    const logs = [
+      { id: "t1", timestamp: iso, email: "trial_user", license_key: "TRIAL-14-DAYS", machine_id: "PC-1", status: "SUCCESS" as const, plan: "14-Day Free Evaluation Trial" },
+      { id: "t2", timestamp: iso, email: "trial_user", license_key: "TRIAL-14-DAYS", machine_id: "PC-1", status: "SUCCESS" as const, plan: "14-Day Free Evaluation Trial" },
+      { id: "t3", timestamp: iso, email: "trial_user", license_key: "TRIAL-14-DAYS", machine_id: "PC-2", status: "SUCCESS" as const, plan: "14-Day Free Evaluation Trial" },
+      { id: "m1", timestamp: iso, email: "owner@studio.in", license_key: "HDE-PRO-****-TUNG", machine_id: "DEV-PC", status: "SUCCESS" as const, plan: "All-Access Global Pro Edition (Creator Master)" },
+      { id: "p1", timestamp: iso, email: "buyer1@firm.com", license_key: "HDE-PRO-****-8888", machine_id: "CUST-1", status: "SUCCESS" as const, plan: "All-Access Global Pro Edition" },
+      { id: "p2", timestamp: iso, email: "buyer1@firm.com", license_key: "HDE-PRO-****-8888", machine_id: "CUST-1", status: "SUCCESS" as const, plan: "All-Access Global Pro Edition" },
+      { id: "p3", timestamp: iso, email: "buyer2@firm.com", license_key: "HDE-PRO-****-7777", machine_id: "CUST-2", status: "SUCCESS" as const, plan: "All-Access Global Pro Edition" },
+      { id: "x1", timestamp: iso, email: "test@example.com", license_key: "HDE-PRO-****-1234", machine_id: "CI-1", status: "SUCCESS" as const, plan: "All-Access Global Pro Edition" },
+    ];
+
+    const unique = computeUniqueTelemetryCounts(logs);
+    expect(unique.uniqueTrialMachines).toBe(2);
+    expect(unique.uniquePaidMachines).toBe(2);
+    expect(unique.uniquePaidEmails).toBe(2);
+
+    const summary = computeLicenseSummary(
+      [
+        { customer_email: "buyer1@firm.com", edition: "INDIA", plan_name: "Pro", status: "active", expires_at: null },
+        { customer_email: "buyer1@firm.com", edition: "GLOBAL_PRO", plan_name: "Pro", status: "active", expires_at: null },
+        { customer_email: "buyer2@firm.com", edition: "USA", plan_name: "Pro", status: "active", expires_at: new Date(now + 86_400_000).toISOString() },
+        { customer_email: "old@firm.com", edition: "INDIA", plan_name: "Pro", status: "active", expires_at: new Date(now - 86_400_000).toISOString() },
+        { customer_email: "owner@internal.com", edition: "GLOBAL_PRO", plan_name: "Master", status: "active", expires_at: null },
+        { customer_email: "test@example.com", edition: "GLOBAL_PRO", plan_name: "Test", status: "active", expires_at: null },
+      ],
+      ["owner@internal.com"],
+      now
+    );
+
+    expect(summary.totalRows).toBe(6);
+    expect(summary.activePaidLicenses).toBe(3);
+    expect(summary.uniquePaidCustomers).toBe(2);
+    expect(summary.excludedAdminOrTest).toBe(2);
+    expect(summary.expiredLicenses).toBe(1);
+    expect(summary.byEdition).toEqual({ INDIA: 1, USA: 1, GLOBAL_PRO: 1 });
   });
 });

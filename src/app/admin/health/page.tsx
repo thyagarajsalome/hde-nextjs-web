@@ -6,7 +6,9 @@ import { HealthCheckItem } from "@/app/api/health/route";
 import { supabase } from "@/config/supabaseClient";
 import {
   computeTelemetryStats,
+  computeUniqueTelemetryCounts,
   isTestTelemetryEvent,
+  type LicenseDbSummary,
 } from "@/utils/licenseTelemetryFilter";
 
 interface HealthData {
@@ -53,7 +55,12 @@ export default function AdminHealthPage() {
   const [smokeOutput, setSmokeOutput] = useState<string | null>(null);
 
   // License Telemetry State
-  const [telemetry, setTelemetry] = useState<{ stats: TelemetryStats; logs: TelemetryEvent[] } | null>(null);
+  const [telemetry, setTelemetry] = useState<{
+    stats: TelemetryStats;
+    logs: TelemetryEvent[];
+    licenseSummary?: LicenseDbSummary | null;
+    licenseSummaryError?: string | null;
+  } | null>(null);
   const [loadingTelemetry, setLoadingTelemetry] = useState(true);
   const [telemetryFilter, setTelemetryFilter] = useState<'all' | 'failed' | 'success'>('all');
   const [hideTestEvents, setHideTestEvents] = useState(true);
@@ -90,7 +97,12 @@ export default function AdminHealthPage() {
       });
       const json = await res.json();
       if (json.success) {
-        setTelemetry({ stats: json.stats, logs: json.logs });
+        setTelemetry({
+          stats: json.stats,
+          logs: json.logs,
+          licenseSummary: json.licenseSummary ?? null,
+          licenseSummaryError: json.licenseSummaryError ?? null,
+        });
       }
     } catch (err: any) {
       console.error("License telemetry fetch error:", err);
@@ -233,6 +245,8 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
       ? computeTelemetryStats(visibleBaseLogs)
       : telemetry.stats
     : { total: 0, successful: 0, failed: 0, recentFailures: 0, uniqueMachines: 0 };
+  const uniqueCounts = computeUniqueTelemetryCounts(allLogs);
+  const licenseSummary = telemetry?.licenseSummary ?? null;
   const displayedTelemetryLogs = visibleBaseLogs.filter((item) => {
     if (telemetryFilter === 'failed') return item.status === 'FAILED';
     if (telemetryFilter === 'success') return item.status === 'SUCCESS';
@@ -467,6 +481,64 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
             </div>
           </div>
         )}
+
+        {/* Real Customers vs. Free Trials (Unique Counts) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 sm:p-5 flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
+                <i className="fas fa-badge-check text-emerald-600"></i>
+                <span>Unique Paid Customers (DB Truth)</span>
+              </div>
+              {licenseSummary ? (
+                <>
+                  <div className="text-3xl font-black text-emerald-900">
+                    {licenseSummary.uniquePaidCustomers}
+                    <span className="text-xs font-semibold text-emerald-700 ml-2">
+                      ({licenseSummary.activePaidLicenses} active keys)
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-emerald-800/80">
+                    IN: {licenseSummary.byEdition.INDIA} · US: {licenseSummary.byEdition.USA} · Global Pro: {licenseSummary.byEdition.GLOBAL_PRO}
+                    {licenseSummary.expiredLicenses > 0 ? ` · ${licenseSummary.expiredLicenses} expired` : ""}
+                    {licenseSummary.excludedAdminOrTest > 0 ? ` · ${licenseSummary.excludedAdminOrTest} admin/test excluded` : ""}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="text-xl font-black text-emerald-900/70">Unavailable</div>
+                  <p className="text-[11px] text-emerald-800/80">
+                    {telemetry?.licenseSummaryError || "Loading from public.licenses..."}
+                  </p>
+                </>
+              )}
+            </div>
+            <span className="text-[10px] font-black uppercase tracking-wider bg-white text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
+              public.licenses
+            </span>
+          </div>
+
+          <div className="bg-sky-50/70 border border-sky-200 rounded-xl p-4 sm:p-5 flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-[11px] font-bold text-sky-800 uppercase tracking-wider flex items-center gap-1.5">
+                <i className="fas fa-clock text-sky-600"></i>
+                <span>Unique Free Trials (Recent Window)</span>
+              </div>
+              <div className="text-3xl font-black text-sky-900">
+                {uniqueCounts.uniqueTrialMachines}
+                <span className="text-xs font-semibold text-sky-700 ml-2">
+                  distinct machine(s)
+                </span>
+              </div>
+              <p className="text-[11px] text-sky-800/80">
+                Excludes test &amp; simulator rows · {uniqueCounts.uniquePaidMachines} unique paid machine(s) ({uniqueCounts.uniquePaidEmails} email(s)) in last 500 events
+              </p>
+            </div>
+            <span className="text-[10px] font-black uppercase tracking-wider bg-white text-sky-700 border border-sky-200 px-2 py-0.5 rounded-full shrink-0">
+              Telemetry
+            </span>
+          </div>
+        </div>
 
         {/* Quick Metrics Bar */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">

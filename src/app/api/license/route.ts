@@ -15,6 +15,10 @@ import {
   sanitizeTelemetryField,
   verifyRsaLicenseKey,
 } from '@/utils/licenseSecurity';
+import {
+  computeLicenseSummary,
+  type LicenseDbSummary,
+} from '@/utils/licenseTelemetryFilter';
 
 function getServerLicenseSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -40,7 +44,40 @@ export async function GET(request: Request) {
 
     try {
       const data = await getTelemetryLogs(500);
-      return NextResponse.json({ success: true, ...data });
+      let licenseSummary: LicenseDbSummary | null = null;
+      let licenseSummaryError: string | null = null;
+
+      try {
+        const hasServiceRole = Boolean(
+          process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+        );
+        if (!hasServiceRole) {
+          licenseSummaryError = 'SUPABASE_SERVICE_ROLE_KEY is not configured';
+        } else {
+          const licenseClient = getServerLicenseSupabase();
+          const { data: licenseRows, error: licenseErr } = await licenseClient
+            .from('licenses')
+            .select('customer_email,edition,plan_name,status,expires_at');
+
+          if (licenseErr) {
+            licenseSummaryError = licenseErr.message;
+          } else {
+            licenseSummary = computeLicenseSummary(
+              licenseRows || [],
+              ['thyagarajsalome@gmail.com', 'hdeadmin@gmail.com']
+            );
+          }
+        }
+      } catch (licErr: any) {
+        licenseSummaryError = licErr?.message || 'Unable to query public.licenses';
+      }
+
+      return NextResponse.json({
+        success: true,
+        ...data,
+        licenseSummary,
+        licenseSummaryError,
+      });
     } catch (err: any) {
       return NextResponse.json(
         { error: err.message || 'Failed to fetch telemetry' },
