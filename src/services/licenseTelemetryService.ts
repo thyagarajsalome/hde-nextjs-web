@@ -4,6 +4,10 @@ import {
   maskLicenseKeyForTelemetry,
   sanitizeTelemetryField,
 } from '@/utils/licenseSecurity';
+import {
+  computeTelemetryStats,
+  isTestTelemetryEvent,
+} from '@/utils/licenseTelemetryFilter';
 
 const accountId = process.env.R2_ACCOUNT_ID || '';
 const accessKeyId = process.env.R2_ACCESS_KEY_ID || '';
@@ -79,25 +83,66 @@ export async function getTelemetryLogs(limit = 100): Promise<{ stats: TelemetryS
   }
 
   // Calculate statistics
-  const now = Date.now();
-  const dayAgo = now - 24 * 60 * 60 * 1000;
-
-  const successful = logs.filter(l => l.status === 'SUCCESS').length;
-  const failed = logs.filter(l => l.status === 'FAILED').length;
-  const recentFailures = logs.filter(l => l.status === 'FAILED' && new Date(l.timestamp).getTime() > dayAgo).length;
-  const uniqueMachines = new Set(logs.map(l => l.machine_id)).size;
-
-  const stats: TelemetryStats = {
-    total: logs.length,
-    successful,
-    failed,
-    recentFailures,
-    uniqueMachines,
-  };
+  const stats: TelemetryStats = computeTelemetryStats(logs);
 
   return {
     stats,
     logs: logs.slice(0, limit),
+  };
+}
+
+/**
+ * Remove only automated test / simulator telemetry events while preserving
+ * all real customer activation logs in memory and Cloudflare R2.
+ */
+export async function purgeTestTelemetryEvents(): Promise<{
+  removedCount: number;
+  remainingCount: number;
+  stats: TelemetryStats;
+}> {
+  const beforeMemory = memoryLogs.length;
+  memoryLogs = memoryLogs.filter((item) => !isTestTelemetryEvent(item));
+  let removedCount = beforeMemory - memoryLogs.length;
+  let remainingLogs: LicenseTelemetryEvent[] = [...memoryLogs];
+
+  if (accountId && accessKeyId && secretAccessKey) {
+    let existing: LicenseTelemetryEvent[] = [];
+    try {
+      const res = await r2Client.send(
+        new GetObjectCommand({
+          Bucket: R2_BUCKET,
+          Key: TELEMETRY_KEY,
+        })
+      );
+      const body = await res.Body?.transformToString();
+      if (body) {
+        existing = JSON.parse(body);
+      }
+    } catch (err: any) {
+      if (err.name !== 'NoSuchKey') {
+        console.warn('Could not read telemetry before purging test events:', err.message);
+        throw err;
+      }
+    }
+
+    const filtered = existing.filter((item) => !isTestTelemetryEvent(item));
+    removedCount = Math.max(removedCount, existing.length - filtered.length);
+    remainingLogs = filtered;
+
+    await r2Client.send(
+      new PutObjectCommand({
+        Bucket: R2_BUCKET,
+        Key: TELEMETRY_KEY,
+        Body: JSON.stringify(filtered, null, 2),
+        ContentType: 'application/json',
+      })
+    );
+  }
+
+  return {
+    removedCount,
+    remainingCount: remainingLogs.length,
+    stats: computeTelemetryStats(remainingLogs),
   };
 }
 

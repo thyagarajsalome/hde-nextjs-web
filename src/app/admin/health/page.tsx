@@ -4,6 +4,10 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { HealthCheckItem } from "@/app/api/health/route";
 import { supabase } from "@/config/supabaseClient";
+import {
+  computeTelemetryStats,
+  isTestTelemetryEvent,
+} from "@/utils/licenseTelemetryFilter";
 
 interface HealthData {
   status: "operational" | "degraded" | "unhealthy";
@@ -52,6 +56,9 @@ export default function AdminHealthPage() {
   const [telemetry, setTelemetry] = useState<{ stats: TelemetryStats; logs: TelemetryEvent[] } | null>(null);
   const [loadingTelemetry, setLoadingTelemetry] = useState(true);
   const [telemetryFilter, setTelemetryFilter] = useState<'all' | 'failed' | 'success'>('all');
+  const [hideTestEvents, setHideTestEvents] = useState(true);
+  const [purgingTests, setPurgingTests] = useState(false);
+  const [purgeFeedback, setPurgeFeedback] = useState<{ success: boolean; message: string } | null>(null);
   const [testEmail, setTestEmail] = useState('');
   const [testKey, setTestKey] = useState('');
   const [testingKey, setTestingKey] = useState(false);
@@ -89,6 +96,47 @@ export default function AdminHealthPage() {
       console.error("License telemetry fetch error:", err);
     } finally {
       setLoadingTelemetry(false);
+    }
+  };
+
+  const handlePurgeTestEvents = async () => {
+    const confirmed = window.confirm(
+      "Remove all automated test & simulator events (@example.com, @different.com, ADMIN-SIMULATOR) from telemetry? Real customer logs will not be touched."
+    );
+    if (!confirmed) return;
+
+    setPurgingTests(true);
+    setPurgeFeedback(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch("/api/license", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ action: "purge_test_telemetry" }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        setPurgeFeedback({
+          success: false,
+          message: result.error || "Failed to purge test telemetry events.",
+        });
+      } else {
+        setPurgeFeedback({
+          success: true,
+          message: `Removed ${result.removedCount} test event(s). ${result.remainingCount} real event(s) kept.`,
+        });
+        await fetchTelemetry();
+      }
+    } catch (err: any) {
+      setPurgeFeedback({
+        success: false,
+        message: "Network / Server Error: " + err.message,
+      });
+    } finally {
+      setPurgingTests(false);
     }
   };
 
@@ -174,6 +222,22 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
       if (filter === "Database") return c.category === "Database";
       return true;
     }) || [];
+
+  const allLogs = telemetry?.logs || [];
+  const testEventCount = allLogs.filter((item) => isTestTelemetryEvent(item)).length;
+  const visibleBaseLogs = hideTestEvents
+    ? allLogs.filter((item) => !isTestTelemetryEvent(item))
+    : allLogs;
+  const activeStats: TelemetryStats = telemetry
+    ? hideTestEvents
+      ? computeTelemetryStats(visibleBaseLogs)
+      : telemetry.stats
+    : { total: 0, successful: 0, failed: 0, recentFailures: 0, uniqueMachines: 0 };
+  const displayedTelemetryLogs = visibleBaseLogs.filter((item) => {
+    if (telemetryFilter === 'failed') return item.status === 'FAILED';
+    if (telemetryFilter === 'success') return item.status === 'SUCCESS';
+    return true;
+  });
 
   return (
     <div className="space-y-7 max-w-6xl mx-auto">
@@ -331,7 +395,32 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setHideTestEvents((prev) => !prev)}
+              className={`text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-xs border ${
+                hideTestEvents
+                  ? "bg-[#0f2042] text-white border-[#0f2042]"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              <i className={`fas ${hideTestEvents ? "fa-eye-slash text-[#c5a059]" : "fa-eye text-slate-500"}`}></i>
+              <span>
+                {hideTestEvents ? "Hiding Test Events" : "Showing Test Events"}
+                {testEventCount > 0 ? ` (${testEventCount})` : ""}
+              </span>
+            </button>
+            {testEventCount > 0 && (
+              <button
+                onClick={handlePurgeTestEvents}
+                disabled={purgingTests}
+                className="text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3.5 py-2 rounded-xl transition flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                title="Permanently delete @example.com, @different.com, and ADMIN-SIMULATOR events from R2"
+              >
+                <i className={`fas ${purgingTests ? "fa-spinner fa-spin" : "fa-trash-can"}`}></i>
+                <span>{purgingTests ? "Purging..." : "Purge Test Events"}</span>
+              </button>
+            )}
             <button
               onClick={fetchTelemetry}
               disabled={loadingTelemetry}
@@ -343,15 +432,34 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
           </div>
         </div>
 
+        {purgeFeedback && (
+          <div className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+            purgeFeedback.success
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : "bg-rose-50 border-rose-200 text-rose-800"
+          }`}>
+            <span className="font-semibold flex items-center gap-2">
+              <i className={`fas ${purgeFeedback.success ? "fa-check-circle text-emerald-600" : "fa-circle-xmark text-rose-600"}`}></i>
+              {purgeFeedback.message}
+            </span>
+            <button
+              onClick={() => setPurgeFeedback(null)}
+              className="text-xs font-bold underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Developer Alert Banner if recent failures exist */}
-        {telemetry && telemetry.stats.recentFailures > 0 && (
+        {telemetry && activeStats.recentFailures > 0 && (
           <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 sm:p-5 flex items-start gap-4">
             <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
               <i className="fas fa-triangle-exclamation text-lg animate-bounce"></i>
             </div>
             <div className="space-y-1">
               <h3 className="text-sm font-bold text-rose-900 flex items-center gap-2">
-                <span>Attention Developer: {telemetry.stats.recentFailures} Activation Failure(s) Reported in Last 24h!</span>
+                <span>Attention Developer: {activeStats.recentFailures} Activation Failure(s) Reported in Last 24h!</span>
               </h3>
               <p className="text-xs text-rose-700 leading-relaxed">
                 One or more users experienced key activation issues. Check the failure reasons below to proactively assist users or resolve license discrepancies.
@@ -364,10 +472,10 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
             <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              Total Events
+              {hideTestEvents ? "Real Events" : "Total Events"}
             </div>
             <div className="text-2xl font-black text-[#0f2042] mt-1">
-              {telemetry?.stats.total ?? 0}
+              {activeStats.total}
             </div>
           </div>
           <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
@@ -375,7 +483,7 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
               Active Machines
             </div>
             <div className="text-2xl font-black text-[#0f2042] mt-1">
-              {telemetry?.stats.uniqueMachines ?? 0}
+              {activeStats.uniqueMachines}
               <span className="text-xs font-normal text-slate-500"> unique</span>
             </div>
           </div>
@@ -384,11 +492,11 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
               Successful Activations
             </div>
             <div className="text-2xl font-black text-emerald-700 mt-1">
-              {telemetry?.stats.successful ?? 0}
+              {activeStats.successful}
             </div>
           </div>
           <div className={`border rounded-xl p-4 ${
-            (telemetry?.stats.failed ?? 0) > 0
+            activeStats.failed > 0
               ? "bg-rose-50 border-rose-200 text-rose-800"
               : "bg-slate-50 border-slate-200 text-slate-600"
           }`}>
@@ -396,10 +504,10 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
               Failed Attempts
             </div>
             <div className={`text-2xl font-black mt-1 ${
-              (telemetry?.stats.failed ?? 0) > 0 ? "text-rose-700" : "text-slate-800"
+              activeStats.failed > 0 ? "text-rose-700" : "text-slate-800"
             }`}>
-              {telemetry?.stats.failed ?? 0}
-              {(telemetry?.stats.failed ?? 0) > 0 && (
+              {activeStats.failed}
+              {activeStats.failed > 0 && (
                 <span className="text-xs font-bold text-rose-600 ml-2">⚠️ Inspect</span>
               )}
             </div>
@@ -464,7 +572,12 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-              Recent Activation Logs ({telemetry?.logs.length || 0})
+              Recent Activation Logs ({displayedTelemetryLogs.length})
+              {hideTestEvents && testEventCount > 0 && (
+                <span className="ml-2 text-[10px] font-medium normal-case text-slate-400">
+                  {testEventCount} test event(s) hidden
+                </span>
+              )}
             </h3>
             <div className="flex gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
               {(['all', 'failed', 'success'] as const).map((mode) => (
@@ -503,20 +616,16 @@ ${data.checks.map((c) => `- [${c.status.toUpperCase()}] ${c.name} (${c.category}
                       <i className="fas fa-circle-notch fa-spin mr-2 text-[#c5a059]"></i> Loading license telemetry...
                     </td>
                   </tr>
-                ) : (!telemetry || telemetry.logs.length === 0) ? (
+                ) : displayedTelemetryLogs.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-8 text-center text-slate-500 font-sans">
-                      No activation events logged yet. Use the simulator above or activate HDE Studio on your desktop to populate telemetry.
+                      {hideTestEvents && testEventCount > 0
+                        ? "No real activation events match this filter. Toggle \"Hiding Test Events\" above to inspect test runs."
+                        : "No activation events logged yet. Use the simulator above or activate HDE Studio on your desktop to populate telemetry."}
                     </td>
                   </tr>
                 ) : (
-                  telemetry.logs
-                    .filter((item) => {
-                      if (telemetryFilter === 'failed') return item.status === 'FAILED';
-                      if (telemetryFilter === 'success') return item.status === 'SUCCESS';
-                      return true;
-                    })
-                    .map((item) => (
+                  displayedTelemetryLogs.map((item) => (
                       <tr
                         key={item.id}
                         className={`hover:bg-slate-50/70 transition ${

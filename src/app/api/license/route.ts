@@ -3,7 +3,11 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/config/supabaseClient';
 import { DEFAULT_RELEASES, generateLicenseKey } from '@/services/licenseService';
-import { recordTelemetryEvent, getTelemetryLogs } from '@/services/licenseTelemetryService';
+import {
+  recordTelemetryEvent,
+  getTelemetryLogs,
+  purgeTestTelemetryEvents,
+} from '@/services/licenseTelemetryService';
 import { isAdminEmail, verifyAdminRequest } from '@/lib/adminAuth';
 import {
   checkLicenseRateLimit,
@@ -35,7 +39,7 @@ export async function GET(request: Request) {
     }
 
     try {
-      const data = await getTelemetryLogs(100);
+      const data = await getTelemetryLogs(500);
       return NextResponse.json({ success: true, ...data });
     } catch (err: any) {
       return NextResponse.json(
@@ -150,6 +154,16 @@ export async function POST(request: Request) {
       const targetEdition = edition === 'USA' || edition === 'INDIA' ? edition : 'GLOBAL_PRO';
       const key = generateLicenseKey(targetEdition);
       return NextResponse.json({ success: true, license_key: key, edition: targetEdition });
+    }
+
+    // Purge automated test/simulator telemetry events only (Admin only)
+    if (action === 'purge_test_telemetry') {
+      const auth = await verifyAdminRequest(request);
+      if (!auth.authorized) {
+        return NextResponse.json({ error: auth.error }, { status: auth.status });
+      }
+      const result = await purgeTestTelemetryEvents();
+      return NextResponse.json({ success: true, ...result });
     }
 
     // Apply anti-spam IP rate limit to unauthenticated desktop endpoints (skip for verified admins)

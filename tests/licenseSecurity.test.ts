@@ -7,6 +7,10 @@ import {
   sanitizeTelemetryField,
   verifyRsaLicenseKey,
 } from "../src/utils/licenseSecurity";
+import {
+  computeTelemetryStats,
+  isTestTelemetryEvent,
+} from "../src/utils/licenseTelemetryFilter";
 
 describe("License API & Telemetry Security Guards", () => {
   it("enforces sliding-window IP rate limiting against brute-force/spam floods", () => {
@@ -61,5 +65,28 @@ describe("License API & Telemetry Security Guards", () => {
     // Rejects fake/forged HDE.FAKE.* keys and missing public key env
     expect(await verifyRsaLicenseKey("HDE.FAKE.SIG", publicKey, "buyer@example.com")).toBe(false);
     expect(await verifyRsaLicenseKey(validToken, undefined, "buyer@example.com")).toBe(false);
+  });
+
+  it("identifies test/simulator telemetry events without hiding real customer activations", () => {
+    const now = new Date().toISOString();
+    const logs = [
+      { id: "1", timestamp: now, email: "test@example.com", license_key: "HDE-PRO-****-1234", machine_id: "DEV-1", status: "FAILED" as const },
+      { id: "2", timestamp: now, email: "pirate@different.com", license_key: "HDE.RSA-TOKEN(427ch)", machine_id: "DEV-1", status: "FAILED" as const },
+      { id: "3", timestamp: now, email: "real.owner@gmail.com", license_key: "HDE-PRO-****-9999", machine_id: "ADMIN-SIMULATOR", status: "FAILED" as const },
+      { id: "4", timestamp: now, email: "architect@studio.in", license_key: "HDE-PRO-****-A1B2", machine_id: "REAL-PC-42", status: "SUCCESS" as const },
+    ];
+
+    expect(isTestTelemetryEvent(logs[0])).toBe(true);
+    expect(isTestTelemetryEvent(logs[1])).toBe(true);
+    expect(isTestTelemetryEvent(logs[2])).toBe(true);
+    expect(isTestTelemetryEvent(logs[3])).toBe(false);
+
+    const realOnly = logs.filter((item) => !isTestTelemetryEvent(item));
+    const stats = computeTelemetryStats(realOnly);
+    expect(stats.total).toBe(1);
+    expect(stats.successful).toBe(1);
+    expect(stats.failed).toBe(0);
+    expect(stats.recentFailures).toBe(0);
+    expect(stats.uniqueMachines).toBe(1);
   });
 });
