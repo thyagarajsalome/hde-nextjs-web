@@ -47,8 +47,12 @@ export default function Footer() {
               <Link href="/download" className="text-primary font-semibold hover:underline">HDE Studio CAD</Link>
               <span className="text-gray-300">|</span>
               <Link href="/upgrade" className="text-gray-500 hover:text-primary transition-colors no-underline">Pricing &amp; Plans</Link>
-              <span className="text-gray-300">|</span>
-              <Link href="/plans" className="text-primary font-semibold hover:underline">House Plans Guide</Link>
+              {!isUSRoute && !isDubaiMode && (
+                <>
+                  <span className="text-gray-300">|</span>
+                  <Link href="/plans" className="text-primary font-semibold hover:underline">House Plans Guide</Link>
+                </>
+              )}
               <span className="text-gray-300">|</span>
               <Link href="/blog" className="text-gray-500 hover:text-primary transition-colors no-underline">Blog & Guides</Link>
               {!isUSRoute && !isDubaiMode && (
@@ -69,15 +73,17 @@ export default function Footer() {
               <Link href="/terms" className="text-gray-500 hover:text-primary transition-colors no-underline">Terms of Service</Link>
             </div>
 
-            {/* Design Galleries Quick Links */}
-            <div className="flex flex-wrap justify-center md:justify-start items-center gap-x-3 gap-y-1 text-xs font-medium pt-1 text-gray-500">
-              <span className="text-gray-400 font-semibold uppercase tracking-wider">Galleries:</span>
-              <Link href="/gallery/kitchen-designs" className="text-primary hover:underline font-semibold">Modular Kitchen Designs</Link>
-              <span className="text-gray-300">&bull;</span>
-              <Link href="/gallery/bathroom-designs" className="text-primary hover:underline font-semibold">Modern Bathroom Designs</Link>
-              <span className="text-gray-300">&bull;</span>
-              <Link href="/plans/store" className="text-primary hover:underline font-semibold">House Plans Store</Link>
-            </div>
+            {/* Design Galleries Quick Links (India Mode Only) */}
+            {!isUSRoute && !isDubaiMode && (
+              <div className="flex flex-wrap justify-center md:justify-start items-center gap-x-3 gap-y-1 text-xs font-medium pt-1 text-gray-500">
+                <span className="text-gray-400 font-semibold uppercase tracking-wider">Galleries:</span>
+                <Link href="/gallery/kitchen-designs" className="text-primary hover:underline font-semibold">Modular Kitchen Designs</Link>
+                <span className="text-gray-300">&bull;</span>
+                <Link href="/gallery/bathroom-designs" className="text-primary hover:underline font-semibold">Modern Bathroom Designs</Link>
+                <span className="text-gray-300">&bull;</span>
+                <Link href="/plans/store" className="text-primary hover:underline font-semibold">House Plans Store</Link>
+              </div>
+            )}
 
             {/* Real Estate Quick Links (India Mode Only) */}
             {!isUSRoute && !isDubaiMode && (

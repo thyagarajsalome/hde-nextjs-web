@@ -26,6 +26,8 @@ const INDIA_ONLY_PREFIXES = [
   '/land-converter',
   '/cost',
   '/plans',
+  '/gallery',
+  '/calculator',
 ];
 
 export function middleware(request: NextRequest) {

@@ -174,4 +174,24 @@ describe('SEO Routing & Slug Parsers', () => {
       expect(src, `${state} hub should not link US cities to India-only /cost/ routes`).not.toContain('/cost/construction-in-');
     });
   });
+
+  it('keeps us.homedesignenglish.com strictly isolated to USA features and guides', () => {
+    const middlewareSrc = fs.readFileSync(path.resolve(__dirname, '../src/middleware.ts'), 'utf-8');
+    const footerSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/layout/Footer.tsx'), 'utf-8');
+    const blogIndexSrc = fs.readFileSync(path.resolve(__dirname, '../src/app/blog/page.tsx'), 'utf-8');
+    const blogClientSrc = fs.readFileSync(path.resolve(__dirname, '../src/app/blog/BlogListClient.tsx'), 'utf-8');
+    const blogPostSrc = fs.readFileSync(path.resolve(__dirname, '../src/app/blog/[slug]/page.tsx'), 'utf-8');
+
+    expect(middlewareSrc).toContain("'/gallery'");
+    expect(middlewareSrc).toContain("'/calculator'");
+    expect(footerSrc).toContain('!isUSRoute && !isDubaiMode && (');
+    expect(footerSrc).toContain('Modular Kitchen Designs');
+    expect(blogIndexSrc).toContain('https://us.homedesignenglish.com/blog');
+    expect(blogIndexSrc).toContain('lockRegion={isUS || isDubai}');
+    expect(blogIndexSrc).not.toContain('href="/#india-emi"');
+    expect(blogClientSrc).toContain('{!lockRegion && (');
+    expect(blogPostSrc).toContain("if (isUS && pRegion === 'AE')");
+    expect(blogPostSrc).toContain("if (r === 'US')");
+    expect(blogPostSrc).not.toContain("href: '/#india-emi'");
+  });
 });

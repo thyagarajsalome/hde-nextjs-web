@@ -45,16 +45,94 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-function getContextualCTA(slug: string, category: string) {
+function getContextualCTA(slug: string, category: string, region?: string) {
   const s = slug.toLowerCase();
   const c = category.toLowerCase();
+  const r = (region || 'IN').toUpperCase();
 
+  // USA-only contextual CTAs (never link to India galleries, Bangalore, or SBI/HDFC!)
+  if (r === 'US') {
+    if (s.includes('kitchen')) {
+      return {
+        title: 'Estimate Your US Kitchen Remodel Cost',
+        subtitle: 'Get instant cabinet, countertop, appliance, and labor estimates — free to calculate and export PDF.',
+        buttonText: 'Open Kitchen Remodel Calculator',
+        href: '/?calc=usa-kitchen-remodel#tools',
+        icon: 'fas fa-utensils',
+      };
+    }
+    if (s.includes('bathroom')) {
+      return {
+        title: 'Plan Your US Bathroom Remodel Budget',
+        subtitle: 'Compare shower, tile, vanity, and plumbing costs tailored to US market rates.',
+        buttonText: 'Open Bathroom Remodel Calculator',
+        href: '/?calc=usa-bathroom-remodel#tools',
+        icon: 'fas fa-bath',
+      };
+    }
+    if (s.includes('carpet') || s.includes('flooring')) {
+      return {
+        title: 'Preview Flooring Live & Estimate Costs',
+        subtitle: 'Compare hardwood, LVP, tile, and carpet inside interactive rooms and calculate sq.ft materials free.',
+        buttonText: 'Open Interactive Flooring Visualizer',
+        href: '/flooring-visualizer',
+        icon: 'fas fa-layer-group',
+      };
+    }
+    if (s.includes('salary')) {
+      return {
+        title: 'Calculate the Salary You Need to Buy',
+        subtitle: 'Run the 28/36 DTI affordability rule with taxes, insurance, and down payment scenarios.',
+        buttonText: 'Open Salary Needed Calculator',
+        href: '/?calc=usa-salary-calculator#tools',
+        icon: 'fas fa-money-bill-wave',
+      };
+    }
+    if (s.includes('rent-vs-buy')) {
+      return {
+        title: 'Compare Renting vs. Buying Over 5–15 Years',
+        subtitle: 'Model appreciation, rent growth, HOA, insurance, maintenance, and closing costs to find your break-even year.',
+        buttonText: 'Open Rent vs. Buy Calculator',
+        href: '/?calc=usa-rent-vs-buy#tools',
+        icon: 'fas fa-scale-balanced',
+      };
+    }
+    if (s.includes('barndominium')) {
+      return {
+        title: 'Estimate Your Barndominium Build Cost',
+        subtitle: 'Calculate steel shell, slab foundation, insulation, interior finish, and rural site prep costs.',
+        buttonText: 'Open Barndominium Calculator',
+        href: '/?calc=usa-barndominium#tools',
+        icon: 'fas fa-warehouse',
+      };
+    }
+    return {
+      title: 'Explore All 19 Free USA Calculators',
+      subtitle: 'Run instant city-specific cost estimates for remodels, pools, roofing, additions, and affordability.',
+      buttonText: 'Browse USA Real Estate Calculators',
+      href: '/real-estate',
+      icon: 'fas fa-calculator',
+    };
+  }
+
+  // Dubai / UAE-only contextual CTAs
+  if (r === 'AE' || r === 'UAE') {
+    return {
+      title: 'Calculate Dubai Buying Costs, ROI & Golden Visa',
+      subtitle: 'Estimate DLD 4% fees, mortgage LTV payments, net rental yield, and AED 2M Golden Visa eligibility.',
+      buttonText: 'Open Dubai Buying Cost Calculator',
+      href: '/dubai-property/calculator',
+      icon: 'fas fa-building',
+    };
+  }
+
+  // India contextual CTAs
   if (s.includes('loan') || s.includes('emi') || c.includes('loan')) {
     return {
       title: 'Calculate Your Monthly Home Loan EMI',
       subtitle: 'Compare interest rates across SBI, HDFC, ICICI, and view year-wise amortization schedules free.',
       buttonText: 'Open Free Home Loan EMI Calculator',
-      href: '/#india-emi',
+      href: '/?calc=india-emi#tools',
       icon: 'fas fa-calculator',
     };
   }
@@ -113,15 +191,30 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
   const isDubai = host.startsWith('dubai.') || host.includes('dubai.localhost');
   const pRegion = post.meta.region?.toUpperCase();
 
-  // Strict domain isolation: never serve Indian articles on US subdomain
-  if (isUS && pRegion === 'IN') {
+  // Strict domain isolation across all 3 domains
+  if (isUS && pRegion === 'AE') {
+    redirect(`https://dubai.homedesignenglish.com/blog/${resolvedParams.slug}`);
+  }
+  if (isUS && pRegion !== 'US' && pRegion !== 'GLOBAL') {
     redirect(`https://www.homedesignenglish.com/blog/${resolvedParams.slug}`);
+  }
+  if (isDubai && pRegion === 'US') {
+    redirect(`https://us.homedesignenglish.com/blog/${resolvedParams.slug}`);
+  }
+  if (isDubai && pRegion !== 'AE' && pRegion !== 'UAE' && pRegion !== 'GLOBAL') {
+    redirect(`https://www.homedesignenglish.com/blog/${resolvedParams.slug}`);
+  }
+  if (!isUS && !isDubai && pRegion === 'US') {
+    redirect(`https://us.homedesignenglish.com/blog/${resolvedParams.slug}`);
+  }
+  if (!isUS && !isDubai && (pRegion === 'AE' || pRegion === 'UAE')) {
+    redirect(`https://dubai.homedesignenglish.com/blog/${resolvedParams.slug}`);
   }
 
   const domain = pRegion === 'US' ? 'https://us.homedesignenglish.com' : pRegion === 'AE' ? 'https://dubai.homedesignenglish.com' : 'https://www.homedesignenglish.com';
 
   const relatedPosts = getRelatedPosts(resolvedParams.slug, 3);
-  const cta = getContextualCTA(resolvedParams.slug, post.meta.category);
+  const cta = getContextualCTA(resolvedParams.slug, post.meta.category, pRegion);
 
   // Structured Data (JSON-LD) for Google Search
   const jsonLd = {

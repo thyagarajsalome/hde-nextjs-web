@@ -7,6 +7,8 @@ import { BlogPost } from '@/lib/mdx';
 
 interface BlogListClientProps {
   posts: BlogPost[];
+  initialRegion?: 'IN' | 'US' | 'AE';
+  lockRegion?: boolean;
 }
 
 const ALL_CATEGORIES = [
@@ -19,13 +21,16 @@ const ALL_CATEGORIES = [
   { id: 'luxury', label: 'Luxury Upgrades', match: ['Luxury', 'Pickleball', 'Pool'], icon: 'fas fa-gem' },
 ];
 
-export default function BlogListClient({ posts }: BlogListClientProps) {
+export default function BlogListClient({ posts, initialRegion, lockRegion = false }: BlogListClientProps) {
   const { region, setRegion } = useRegion();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
 
   // Strict region isolation (IN, US, or AE)
-  const activeRegion = region === 'US' ? 'US' : region === 'AE' ? 'AE' : 'IN';
+  const resolvedRegion = lockRegion && initialRegion
+    ? initialRegion
+    : (region || initialRegion || 'IN');
+  const activeRegion = resolvedRegion === 'US' ? 'US' : resolvedRegion === 'AE' ? 'AE' : 'IN';
 
   // Strict region filtering - NEVER mix India, USA, and Dubai articles
   const regionalPosts = useMemo(() => {
@@ -114,51 +119,53 @@ export default function BlogListClient({ posts }: BlogListClientProps) {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs font-bold">
-            <span className="text-slate-400 font-medium text-[11px] mr-1">Switch Region:</span>
-            <button
-              onClick={() => {
-                setRegion('IN');
-                setActiveCategory('all');
-                setSearchQuery('');
-              }}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                activeRegion === 'IN'
-                  ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-gray-200'
-              }`}
-            >
-              🇮🇳 India
-            </button>
-            <button
-              onClick={() => {
-                setRegion('US');
-                setActiveCategory('all');
-                setSearchQuery('');
-              }}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                activeRegion === 'US'
-                  ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-gray-200'
-              }`}
-            >
-              🇺🇸 USA
-            </button>
-            <button
-              onClick={() => {
-                setRegion('AE');
-                setActiveCategory('all');
-                setSearchQuery('');
-              }}
-              className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                activeRegion === 'AE'
-                  ? 'bg-amber-600 text-white shadow-2xs'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-gray-200'
-              }`}
-            >
-              🇦🇪 Dubai
-            </button>
-          </div>
+          {!lockRegion && (
+            <div className="flex items-center gap-1.5 text-xs font-bold">
+              <span className="text-slate-400 font-medium text-[11px] mr-1">Switch Region:</span>
+              <button
+                onClick={() => {
+                  setRegion('IN');
+                  setActiveCategory('all');
+                  setSearchQuery('');
+                }}
+                className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                  activeRegion === 'IN'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-gray-200'
+                }`}
+              >
+                🇮🇳 India
+              </button>
+              <button
+                onClick={() => {
+                  setRegion('US');
+                  setActiveCategory('all');
+                  setSearchQuery('');
+                }}
+                className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                  activeRegion === 'US'
+                    ? 'bg-blue-600 text-white shadow-2xs'
+                    : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-gray-200'
+                }`}
+              >
+                🇺🇸 USA
+              </button>
+              <button
+                onClick={() => {
+                  setRegion('AE');
+                  setActiveCategory('all');
+                  setSearchQuery('');
+                }}
+                className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                  activeRegion === 'AE'
+                    ? 'bg-amber-600 text-white shadow-2xs'
+                    : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-gray-200'
+                }`}
+              >
+                🇦🇪 Dubai
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Search Input */}
