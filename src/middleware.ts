@@ -36,10 +36,30 @@ export function middleware(request: NextRequest) {
   const isDubai = host.startsWith('dubai.') || host.includes('dubai.localhost');
   const isIndia = !isUS && !isDubai;
 
-  // 0. LEGACY ROUTE REDIRECTS (e.g. obsolete /home-planning -> /plans)
+  // 0. LEGACY ROUTE REDIRECTS (e.g. obsolete /home-planning -> /plans & shortened /cost/* slugs)
   if (pathname === '/home-planning' || pathname === '/home-planning-concept' || pathname === '/concept') {
     const targetUrl = new URL('/plans', 'https://www.homedesignenglish.com');
     return NextResponse.redirect(targetUrl, 301);
+  }
+
+  if (pathname.startsWith('/cost/borewell-in-')) {
+    const citySlug = pathname.slice('/cost/borewell-in-'.length);
+    if (citySlug) {
+      return NextResponse.redirect(
+        new URL(`/cost/borewell-drilling-cost-in-${citySlug}`, 'https://www.homedesignenglish.com'),
+        301
+      );
+    }
+  }
+
+  if (pathname.startsWith('/cost/solar-subsidy-in-')) {
+    const citySlug = pathname.slice('/cost/solar-subsidy-in-'.length);
+    if (citySlug) {
+      return NextResponse.redirect(
+        new URL(`/cost/solar-rooftop-subsidy-in-${citySlug}`, 'https://www.homedesignenglish.com'),
+        301
+      );
+    }
   }
 
   // 1. USA SUBDOMAIN ROUTING

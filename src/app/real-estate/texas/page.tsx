@@ -199,10 +199,10 @@ export default function TexasHubPage() {
                     </div>
 
                     <a
-                      href={`/cost/construction-in-${city.slug}`}
+                      href={`/real-estate/home-addition-in-${city.slug}`}
                       className="text-xs font-semibold text-[#0f2042] dark:text-[#c5a059] hover:underline flex items-center gap-1"
                     >
-                      <span>Construction Cost</span>
+                      <span>Build &amp; Addition Cost</span>
                       <i className="fas fa-arrow-right text-[10px]"></i>
                     </a>
                   </div>

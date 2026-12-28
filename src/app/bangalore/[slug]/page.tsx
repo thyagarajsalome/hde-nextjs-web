@@ -882,7 +882,7 @@ export default async function BangaloreProgrammaticPage({ params }: PageProps) {
                 </p>
               </div>
               <Link
-                href="/#india-emi"
+                href="/?calc=india-emi#tools"
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-xl transition-all shadow-xs no-underline w-fit"
               >
                 <span>Open Home Loan EMI Calculator</span>

@@ -58,7 +58,6 @@ export default function DevLinksClient({ usCities, inCities, dubaiAreas, blogPos
     // USA City Tools
     usCities.forEach(loc => {
       const g = `${loc.city_name}, ${loc.state_name || 'USA'}`;
-      list.push({ url: `/cost/construction-in-${loc.slug}`, label: 'Construction Cost', region: 'usa', group: g });
       list.push({ url: `/real-estate/rent-vs-buy-in-${loc.slug}`, label: 'Rent vs Buy', region: 'usa', group: g });
       list.push({ url: `/real-estate/property-tax-in-${loc.slug}`, label: 'Property Tax', region: 'usa', group: g });
       list.push({ url: `/real-estate/salary-needed-to-buy-in-${loc.slug}`, label: 'Salary Needed', region: 'usa', group: g });
@@ -70,6 +69,7 @@ export default function DevLinksClient({ usCities, inCities, dubaiAreas, blogPos
       list.push({ url: `/real-estate/pickleball-court-cost-in-${loc.slug}`, label: 'Pickleball Court', region: 'usa', group: g });
       list.push({ url: `/real-estate/outdoor-kitchen-cost-in-${loc.slug}`, label: 'Outdoor Kitchen', region: 'usa', group: g });
       list.push({ url: `/real-estate/barndominium-cost-in-${loc.slug}`, label: 'Barndominium & Pole Barn', region: 'usa', group: g });
+      list.push({ url: `/real-estate/flooring-cost-in-${loc.slug}`, label: 'Flooring & Visualizer', region: 'usa', group: g });
     });
 
     // India City Tools
@@ -81,6 +81,8 @@ export default function DevLinksClient({ usCities, inCities, dubaiAreas, blogPos
       list.push({ url: `/cost/painting-in-${loc.slug}`, label: 'Painting Cost', region: 'india', group: g });
       list.push({ url: `/cost/home-loan-emi-in-${loc.slug}`, label: 'Home Loan EMI', region: 'india', group: g });
       list.push({ url: `/cost/building-material-cost-in-${loc.slug}`, label: 'Building Materials', region: 'india', group: g });
+      list.push({ url: `/cost/borewell-drilling-cost-in-${loc.slug}`, label: 'Borewell Drilling', region: 'india', group: g });
+      list.push({ url: `/cost/solar-rooftop-subsidy-in-${loc.slug}`, label: 'Solar Rooftop Subsidy', region: 'india', group: g });
     });
 
     // Indian House Plans & Blueprints

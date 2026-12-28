@@ -232,27 +232,35 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
   }
 
   let toolType = 'construction';
+  let toolSlugPrefix = 'construction';
   let forceCalculator = 'construction';
   if (resolvedParams.slug.startsWith('interior-design-in-')) {
     toolType = 'interior-design';
+    toolSlugPrefix = 'interior-design';
     forceCalculator = 'interior';
   } else if (resolvedParams.slug.startsWith('flooring-in-')) {
     toolType = 'flooring';
+    toolSlugPrefix = 'flooring';
     forceCalculator = 'flooring';
   } else if (resolvedParams.slug.startsWith('painting-in-')) {
     toolType = 'painting';
+    toolSlugPrefix = 'painting';
     forceCalculator = 'painting';
   } else if (resolvedParams.slug.startsWith('home-loan-emi-in-')) {
     toolType = 'home-loan-emi';
+    toolSlugPrefix = 'home-loan-emi';
     forceCalculator = 'india-emi';
   } else if (resolvedParams.slug.startsWith('building-material-cost-in-')) {
     toolType = 'building-material-cost';
+    toolSlugPrefix = 'building-material-cost';
     forceCalculator = 'materials';
   } else if (resolvedParams.slug.startsWith('borewell-drilling-cost-in-')) {
     toolType = 'borewell';
+    toolSlugPrefix = 'borewell-drilling-cost';
     forceCalculator = 'india-borewell';
   } else if (resolvedParams.slug.startsWith('solar-rooftop-subsidy-in-')) {
     toolType = 'solar-subsidy';
+    toolSlugPrefix = 'solar-rooftop-subsidy';
     forceCalculator = 'india-solar';
   }
 
@@ -512,13 +520,27 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
         <section className="py-12 bg-white border-t border-gray-100">
           <div className="container mx-auto px-4 max-w-5xl">
             <h2 className="text-2xl font-bold text-center text-secondary mb-8">
-              {toolType === 'interior-design' ? 'Interior Design' : toolType === 'flooring' ? 'Flooring' : toolType === 'painting' ? 'Painting' : toolType === 'home-loan-emi' ? 'Home Loan EMI Rates' : toolType === 'building-material-cost' ? 'Building Material' : 'Construction'} in Other Indian Cities
+              {toolType === 'interior-design'
+                ? 'Interior Design'
+                : toolType === 'flooring'
+                ? 'Flooring'
+                : toolType === 'painting'
+                ? 'Painting'
+                : toolType === 'home-loan-emi'
+                ? 'Home Loan EMI Rates'
+                : toolType === 'building-material-cost'
+                ? 'Building Material'
+                : toolType === 'borewell'
+                ? 'Borewell Drilling Cost'
+                : toolType === 'solar-subsidy'
+                ? 'Solar Rooftop Subsidy'
+                : 'Construction'} in Other Indian Cities
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {INDIA_CITIES.filter(c => c.slug !== cityData.slug).map((city) => (
                 <a
                   key={city.slug}
-                  href={`/cost/${toolType}-in-${city.slug}`}
+                  href={`/cost/${toolSlugPrefix}-in-${city.slug}`}
                   className="bg-gray-50 hover:bg-primary hover:text-white transition-colors duration-200 rounded-lg p-4 text-center border border-gray-100 shadow-sm flex items-center justify-center min-h-[80px]"
                 >
                   <span className="font-medium">{city.name}</span>

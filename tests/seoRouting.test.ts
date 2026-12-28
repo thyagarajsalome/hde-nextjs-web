@@ -152,4 +152,24 @@ describe('SEO Routing & Slug Parsers', () => {
     expect(sitemapSrc).toContain('/flooring-visualizer');
     expect(sitemapSrc).toContain('/real-estate/flooring-cost-in-');
   });
+
+  it('prevents 404 slug mismatches across /cost/, US state hubs, and Bangalore links', () => {
+    const costPageSrc = fs.readFileSync(path.resolve(__dirname, '../src/app/cost/[slug]/page.tsx'), 'utf-8');
+    const middlewareSrc = fs.readFileSync(path.resolve(__dirname, '../src/middleware.ts'), 'utf-8');
+    const bangaloreSrc = fs.readFileSync(path.resolve(__dirname, '../src/app/bangalore/[slug]/page.tsx'), 'utf-8');
+
+    expect(costPageSrc).toContain('href={`/cost/${toolSlugPrefix}-in-${city.slug}`}');
+    expect(costPageSrc).not.toContain('href={`/cost/${toolType}-in-${city.slug}`}');
+    expect(costPageSrc).toContain("toolSlugPrefix = 'borewell-drilling-cost'");
+    expect(costPageSrc).toContain("toolSlugPrefix = 'solar-rooftop-subsidy'");
+    expect(middlewareSrc).toContain('/cost/borewell-in-');
+    expect(middlewareSrc).toContain('/cost/solar-subsidy-in-');
+    expect(bangaloreSrc).toContain('/?calc=india-emi#tools');
+    expect(bangaloreSrc).not.toContain('href="/#india-emi"');
+
+    ['texas', 'california', 'florida'].forEach((state) => {
+      const src = fs.readFileSync(path.resolve(__dirname, `../src/app/real-estate/${state}/page.tsx`), 'utf-8');
+      expect(src, `${state} hub should not link US cities to India-only /cost/ routes`).not.toContain('/cost/construction-in-');
+    });
+  });
 });
