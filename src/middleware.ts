@@ -139,6 +139,7 @@ export function middleware(request: NextRequest) {
     !pathname.startsWith('/admin') &&
     !pathname.startsWith('/dashboard') &&
     !pathname.startsWith('/api') &&
+    !pathname.startsWith('/ingest') &&
     !pathname.startsWith('/signin') &&
     !pathname.startsWith('/signup')
   ) {
@@ -152,10 +153,10 @@ export const config = {
   matcher: [
     /*
      * Match all request paths except:
-     * - api routes
+     * - api & ingest (PostHog reverse proxy) routes
      * - _next/static, _next/image
      * - static files (.png, .jpg, .ico, .svg, .webp, .xml, .txt)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|images|icons|assets|.*\\..*).*)',
+    '/((?!api|ingest|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|images|icons|assets|.*\\..*).*)',
   ],
 };

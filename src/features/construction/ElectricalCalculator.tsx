@@ -48,7 +48,6 @@ const LOAD_GUIDE = [
 // ── Component ──────────────────────────────────────────────────────────────────
 const ElectricalCalculator: React.FC = () => {
   const { hasPaid }  = useUser();
-  const location = { state: null }; // TODO: Replace with useSearchParams if needed
   const { saveProject, downloadSpreadsheetPDF, isSaving, isDownloading } = useProjectActions("electrical");
   const resultsRef   = useRef<HTMLDivElement>(null);
 
@@ -61,38 +60,24 @@ const ElectricalCalculator: React.FC = () => {
   const [activeTab,   setActiveTab]   = useState<"result"|"wiring"|"load"|"safety">("result");
 
   useEffect(() => {
-    const state = (location.state as any)?.projectData;
-    if (state?.lightPoints) {
-      setLightPoints(state.lightPoints);
-      setFanPoints(state.fanPoints);
-      setPowerPoints(state.powerPoints);
-      if (state.quality && state.quality in QUALITY_OPTIONS) {
-        setQuality(state.quality);
-      } else {
-        setQuality("basic");
-      }
-      if (state.acPoints) setAcPoints(state.acPoints);
-      if (state.geyserPoints) setGeyserPoints(state.geyserPoints);
-    } else {
-      if (typeof window !== "undefined") {
-        const sharedArea = window.localStorage.getItem("hde_shared_area");
-        const sharedQuality = window.localStorage.getItem("hde_shared_quality");
-        if (sharedArea) {
-          const areaNum = parseFloat(sharedArea) || 0;
-          if (areaNum > 0) {
-            setLightPoints(Math.max(10, Math.round(areaNum / 50)).toString());
-            setFanPoints(Math.max(2, Math.round(areaNum / 150)).toString());
-            setPowerPoints(Math.max(2, Math.round(areaNum / 200)).toString());
-            setAcPoints(Math.max(1, Math.round(areaNum / 500)).toString());
-            setGeyserPoints(Math.max(1, Math.round(areaNum / 600)).toString());
-          }
+    if (typeof window !== "undefined") {
+      const sharedArea = window.localStorage.getItem("hde_shared_area");
+      const sharedQuality = window.localStorage.getItem("hde_shared_quality");
+      if (sharedArea) {
+        const areaNum = parseFloat(sharedArea) || 0;
+        if (areaNum > 0) {
+          setLightPoints(Math.max(10, Math.round(areaNum / 50)).toString());
+          setFanPoints(Math.max(2, Math.round(areaNum / 150)).toString());
+          setPowerPoints(Math.max(2, Math.round(areaNum / 200)).toString());
+          setAcPoints(Math.max(1, Math.round(areaNum / 500)).toString());
+          setGeyserPoints(Math.max(1, Math.round(areaNum / 600)).toString());
         }
-        if (sharedQuality) {
-          if (sharedQuality in QUALITY_OPTIONS) {
-            setQuality(sharedQuality as any);
-          } else {
-            setQuality("basic");
-          }
+      }
+      if (sharedQuality) {
+        if (sharedQuality in QUALITY_OPTIONS) {
+          setQuality(sharedQuality as any);
+        } else {
+          setQuality("basic");
         }
       }
     }

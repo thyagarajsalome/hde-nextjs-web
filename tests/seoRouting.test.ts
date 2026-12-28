@@ -164,6 +164,8 @@ describe('SEO Routing & Slug Parsers', () => {
     expect(costPageSrc).toContain("toolSlugPrefix = 'solar-rooftop-subsidy'");
     expect(middlewareSrc).toContain('/cost/borewell-in-');
     expect(middlewareSrc).toContain('/cost/solar-subsidy-in-');
+    expect(middlewareSrc).toContain("!pathname.startsWith('/ingest')");
+    expect(middlewareSrc).toContain('?!api|ingest|');
     expect(bangaloreSrc).toContain('/?calc=india-emi#tools');
     expect(bangaloreSrc).not.toContain('href="/#india-emi"');
 

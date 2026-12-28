@@ -45,7 +45,6 @@ const FlooringCalculator: React.FC = () => {
   const { hasPaid, planTier, role }  = useUser();
   const isUserPaid = Boolean(hasPaid || role === 'admin' || (planTier && planTier !== 'free'));
   const { saveProject, downloadSpreadsheetPDF, isSaving, isDownloading } = useProjectActions("flooring");
-  const location = { state: null }; // TODO: Replace with useSearchParams if needed
 
   const [area,           setArea]           = useState("");
   const [flooringType,   setFlooringType]   = useState<keyof typeof FLOORING_TYPES>("vitrified");
@@ -53,21 +52,14 @@ const FlooringCalculator: React.FC = () => {
   const [activeInfo,     setActiveInfo]     = useState<"specs"|"pattern"|"rooms">("specs");
 
   useEffect(() => {
-    const state = (location.state as any)?.projectData;
-    if (state?.flooringType) {
-      setArea(state.area);
-      setFlooringType(state.flooringType);
-      setIncludeSkirting(state.includeSkirting);
-    } else {
-      if (typeof window !== "undefined") {
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlArea = urlParams.get("area");
-        const sharedArea = window.localStorage.getItem("hde_shared_area");
-        if (urlArea && !isNaN(Number(urlArea)) && Number(urlArea) > 0) {
-          setArea(urlArea);
-        } else if (sharedArea && !area) {
-          setArea(sharedArea);
-        }
+    if (typeof window !== "undefined") {
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlArea = urlParams.get("area");
+      const sharedArea = window.localStorage.getItem("hde_shared_area");
+      if (urlArea && !isNaN(Number(urlArea)) && Number(urlArea) > 0) {
+        setArea(urlArea);
+      } else if (sharedArea && !area) {
+        setArea(sharedArea);
       }
     }
   }, []);
