@@ -601,10 +601,15 @@ export const PlanGallery: React.FC = () => {
       }
 
       const blob = await res.blob();
+      const mimeType = (blob.type || res.headers.get("content-type") || "").toLowerCase();
+      const lowerUrl = originalFileUrl.toLowerCase();
+      let ext = "webp";
+      if (mimeType.includes("png") || lowerUrl.endsWith(".png")) ext = "png";
+      else if (mimeType.includes("jpeg") || mimeType.includes("jpg") || lowerUrl.endsWith(".jpg") || lowerUrl.endsWith(".jpeg")) ext = "jpg";
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${plan.title.replace(/[^a-zA-Z0-9]/g, "_")}.webp`;
+      a.download = `${plan.title.replace(/[^a-zA-Z0-9]/g, "_")}.${ext}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1133,8 +1138,8 @@ export const PlanGallery: React.FC = () => {
                             : "bg-slate-50 hover:bg-slate-100 text-slate-600 border border-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300 dark:border-zinc-700"
                         }`}
                       >
-                        <i className={`text-[10px] ${!isLockedForUser ? "fas fa-file-pdf text-[#c5a059]" : "fas fa-lock text-slate-400 dark:text-zinc-400"}`}></i>
-                        <span>{!isLockedForUser ? "Get PDF" : "Pro Plan"}</span>
+                        <i className={`text-[10px] ${!isLockedForUser ? "fas fa-file-image text-[#c5a059]" : "fas fa-lock text-slate-400 dark:text-zinc-400"}`}></i>
+                        <span>{!isLockedForUser ? "Get JPG/PNG" : "Pro Plan"}</span>
                       </button>
                     )}
                   </div>

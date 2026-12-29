@@ -118,4 +118,11 @@ describe('Plan Cards Aspect Ratio & Layout Lock', () => {
     // Sitemap must include /calculator
     expect(sitemapContent).toContain('${BASE_URL}/calculator');
   });
+
+  it('labels /plans image-gallery download buttons as JPG/PNG instead of PDF', () => {
+    const fileContent = fs.readFileSync(galleryFilePath, 'utf-8');
+    expect(fileContent).toContain('Get JPG/PNG');
+    expect(fileContent).not.toContain('Get PDF');
+    expect(fileContent).toContain('fa-file-image');
+  });
 });
