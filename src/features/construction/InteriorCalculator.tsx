@@ -1,7 +1,6 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
 import { useUser } from "../../context/UserContext";
 import { useProjectActions } from "../../hooks/useProjectActions";
 import { Card } from "../../components/ui/Card";
@@ -11,6 +10,8 @@ import PaywallLock from "../../components/ui/PaywallLock";
 import ProCalculatorGate from "../../components/ui/ProCalculatorGate";
 import { formatCurrency } from "../../utils/currency";
 import WhatsAppShareButton from "../../components/ui/WhatsAppShareButton";
+import IndiaLocationGstBar from "../../components/india/IndiaLocationGstBar";
+import { applyIndiaAdjustment, DEFAULT_INDIA_GST_RATE } from "../../data/indiaRates";
 
 interface InteriorCalculatorProps {
   hasPaid: boolean;
@@ -20,29 +21,42 @@ const QUALITY_RATES = {
   basic: {
     name: "Basic",
     rate: 800,
-    description: "Essential furniture, basic finishes, and standard lighting.",
+    poojaAddon: 22000,
+    description: "Essential furniture, basic finishes, MR ply/laminate, and standard lighting.",
   },
   standard: {
     name: "Standard",
     rate: 1500,
-    description: "Good quality materials, modular kitchen, wardrobes, and improved finishes.",
+    poojaAddon: 42000,
+    description: "BWP/HDHMR modular kitchen, wardrobes, TV unit, and improved finishes.",
   },
   premium: {
     name: "Premium",
     rate: 2500,
-    description: "High-end materials, custom furniture, advanced lighting, and luxury finishes.",
+    poojaAddon: 75000,
+    description: "High-end veneer/PU/acrylic finishes, custom furniture, and architectural lighting.",
   },
-};
+} as const;
 
-const INTERIOR_BREAKDOWN = {
-  "Modular Kitchen": 30,
-  Wardrobes: 25,
-  Furniture: 20,
-  "False Ceiling & Lighting": 15,
-  "Painting & Finishes": 10,
-};
+const BHK_PRESETS = [
+  { key: "1bhk", label: "1 BHK", area: "550" },
+  { key: "2bhk", label: "2 BHK", area: "1050" },
+  { key: "3bhk", label: "3 BHK", area: "1500" },
+  { key: "4bhk", label: "4 BHK / Villa", area: "2400" },
+] as const;
 
-const CHART_COLORS = ["#c5a059", "#5c473c", "#8c776c", "#dfd0bf", "#ebdcd0"];
+const SCOPE_ITEMS = [
+  { key: "kitchen",      label: "Modular Kitchen",          pct: 30, hint: "Base/wall units, tandem baskets, countertop" },
+  { key: "wardrobes",    label: "Wardrobes & Lofts",        pct: 25, hint: "Bedroom hinged/sliding wardrobes" },
+  { key: "tvUnit",       label: "TV Unit / Living Console", pct: 10, hint: "Back panel, drawers & floating shelf" },
+  { key: "furniture",    label: "Loose / Custom Furniture", pct: 10, hint: "Beds, crockery unit, study/foyer" },
+  { key: "falseCeiling", label: "False Ceiling & Lighting", pct: 15, hint: "Gypsum ceiling, cove & profile lights" },
+  { key: "painting",     label: "Painting & Wall Finishes", pct: 10, hint: "Putty, primer & interior emulsion" },
+] as const;
+
+type ScopeKey = (typeof SCOPE_ITEMS)[number]["key"];
+
+const CHART_COLORS = ["#c5a059", "#5c473c", "#0f2042", "#8c776c", "#b45309", "#64748b", "#0e7490"];
 
 const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
   const { planTier, role } = useUser();
@@ -52,6 +66,21 @@ const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
 
   const [area, setArea] = useState("1200");
   const [quality, setQuality] = useState<keyof typeof QUALITY_RATES>("standard");
+  const [scopes, setScopes] = useState<Record<ScopeKey, boolean>>({
+    kitchen: true,
+    wardrobes: true,
+    tvUnit: true,
+    furniture: true,
+    falseCeiling: true,
+    painting: true,
+  });
+  const [includePooja, setIncludePooja] = useState(false);
+  const [cityKey, setCityKey] = useState("national");
+  const [includeGst, setIncludeGst] = useState(false);
+
+  const toggleScope = (key: ScopeKey) => {
+    setScopes((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -68,29 +97,105 @@ const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
     }
   }, []);
 
-  const parsedArea = parseFloat(area) || 0;
-  const ratePreset = QUALITY_RATES[quality] || QUALITY_RATES.standard;
-  const totalCost = parsedArea * ratePreset.rate;
+  const calc = useMemo(() => {
+    const parsedArea = parseFloat(area) || 0;
+    const ratePreset = QUALITY_RATES[quality] || QUALITY_RATES.standard;
+    const fullTurnkeyBase = parsedArea * ratePreset.rate;
+
+    const rawItems: { key: string; label: string; rawCost: number }[] = SCOPE_ITEMS.filter((item) => scopes[item.key]).map((item) => ({
+      key: item.key,
+      label: item.label,
+      rawCost: (fullTurnkeyBase * item.pct) / 100,
+    }));
+
+    if (includePooja && parsedArea > 0) {
+      rawItems.push({
+        key: "poojaUnit",
+        label: "Pooja / Mandir Unit",
+        rawCost: ratePreset.poojaAddon,
+      });
+    }
+
+    const rawSubtotal = rawItems.reduce((sum, item) => sum + item.rawCost, 0);
+    // Typical Indian turnkey interior split: ~72% materials (ply/laminates/hardware/gypsum) + ~28% carpentry & site labor
+    const adj = applyIndiaAdjustment({
+      materialCost: rawSubtotal * 0.72,
+      laborCost: rawSubtotal * 0.28,
+      cityKey,
+      includeGst,
+      gstRate: DEFAULT_INDIA_GST_RATE,
+    });
+    const combinedFactor = rawSubtotal > 0 ? adj.subtotal / rawSubtotal : 1;
+
+    const rows = rawItems.map((item) => ({
+      key: item.key,
+      label: item.label,
+      cost: Math.round(item.rawCost * combinedFactor),
+    }));
+
+    const subtotal = rows.reduce((sum, r) => sum + r.cost, 0);
+    const gstAmount = includeGst ? Math.round(subtotal * DEFAULT_INDIA_GST_RATE) : 0;
+    const total = subtotal + gstAmount;
+
+    const withPct = rows.map((r) => ({
+      ...r,
+      pct: subtotal > 0 ? Math.round((r.cost / subtotal) * 100) : 0,
+    }));
+
+    const chartData: Record<string, number> = {};
+    withPct.forEach((r) => {
+      chartData[r.label] = r.cost;
+    });
+
+    return {
+      cityLabel: adj.city.label,
+      ratePreset,
+      parsedArea,
+      rows: withPct,
+      chartData,
+      subtotal,
+      gstAmount,
+      total,
+    };
+  }, [area, quality, scopes, includePooja, cityKey, includeGst]);
+
+  const totalCost = calc.total;
 
   const handleSave = () => {
     saveProject({
       area,
       quality,
-      breakdown: INTERIOR_BREAKDOWN 
+      scopes,
+      includePooja,
+      cityKey,
+      includeGst,
+      breakdown: calc.rows,
     }, totalCost);
   };
 
   const handleDownloadPDF = () => {
-    const rows = Object.entries(INTERIOR_BREAKDOWN).map(([component, percentage]) => {
-      return [component, `${percentage}%`, formatCurrency((totalCost * percentage) / 100)];
-    });
+    const rows: [string, string, string][] = calc.rows.map((r) => [
+      r.label,
+      `${r.pct}%`,
+      formatCurrency(r.cost),
+    ]);
+    if (includeGst) {
+      rows.push(["Subtotal (Excl. GST)", "Before tax", formatCurrency(calc.subtotal)]);
+      rows.push(["GST (18%)", "Indicative tax", formatCurrency(calc.gstAmount)]);
+    }
+    const specs = [
+      `City / Market Tier: ${calc.cityLabel} | GST: ${includeGst ? "Included (18%)" : "Excluded"}`,
+      `Package: ${calc.ratePreset.name} (Base ₹${calc.ratePreset.rate}/sq.ft) | Area: ${area} sq.ft`,
+      `Included Scopes: ${calc.rows.map((r) => r.label).join(", ")}`,
+    ];
 
     downloadSpreadsheetPDF(
-      `Interior-Estimate-${area}sqft`, 
-      ['Component', 'Allocation', 'Approx Cost'], 
-      rows, 
-      'TOTAL ESTIMATE', 
-      formatCurrency(totalCost)
+      `Interior-Estimate-${area}sqft`,
+      ["Component", "Allocation", "Approx Cost"],
+      rows,
+      includeGst ? "TOTAL ESTIMATE (INCL. GST)" : "TOTAL ESTIMATE (EXCL. GST)",
+      formatCurrency(totalCost),
+      specs
     );
   };
 
@@ -103,6 +208,35 @@ const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
       <section>
         <Card title="Interior Requirements">
           <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
+            <IndiaLocationGstBar
+              cityKey={cityKey}
+              onCityChange={setCityKey}
+              includeGst={includeGst}
+              onGstChange={setIncludeGst}
+            />
+
+            <div>
+              <span className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-2">
+                Quick BHK Size Presets
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {BHK_PRESETS.map((preset) => (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    onClick={() => setArea(preset.area)}
+                    className={`py-2 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                      area === preset.area
+                        ? "bg-secondary text-white border-secondary"
+                        : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <Input
               label="Total Built-up Area (sq. ft.)"
               icon="fas fa-ruler-combined"
@@ -114,7 +248,7 @@ const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-3">Quality of Finish</label>
               <div className="grid grid-cols-1 gap-3">
-                {Object.entries(QUALITY_RATES).map(([key, { name, description }]) => (
+                {Object.entries(QUALITY_RATES).map(([key, { name, rate, description }]) => (
                   <label 
                     key={key} 
                     className={`
@@ -130,14 +264,54 @@ const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
                       onChange={() => setQuality(key as keyof typeof QUALITY_RATES)}
                       className="mt-1 w-4 h-4 text-primary focus:ring-primary border-gray-300"
                     />
-                    <div className="ml-3">
-                      <span className={`block text-sm font-bold ${quality === key ? 'text-primary' : 'text-gray-900'}`}>
-                        {name}
-                      </span>
+                    <div className="ml-3 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`block text-sm font-bold ${quality === key ? 'text-primary' : 'text-gray-900'}`}>
+                          {name}
+                        </span>
+                        <span className="text-[11px] font-bold text-gray-500">₹{rate}/sq.ft base</span>
+                      </div>
                       <span className="block text-xs text-gray-500 mt-1">{description}</span>
                     </div>
                   </label>
                 ))}
+              </div>
+            </div>
+
+            {/* Room / Scope Toggles */}
+            <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-2.5">
+              <p className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+                Room &amp; Scope Toggles
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {SCOPE_ITEMS.map((item) => (
+                  <label key={item.key} className="flex items-start gap-2.5 p-2 rounded-lg bg-white border border-gray-100 cursor-pointer text-xs">
+                    <input
+                      type="checkbox"
+                      checked={scopes[item.key]}
+                      onChange={() => toggleScope(item.key)}
+                      className="mt-0.5 rounded text-primary"
+                    />
+                    <span>
+                      <strong className="text-gray-800">{item.label}</strong>{" "}
+                      <span className="text-gray-400">({item.pct}%)</span>
+                      <span className="block text-[10px] text-gray-500">{item.hint}</span>
+                    </span>
+                  </label>
+                ))}
+                <label className="flex items-start gap-2.5 p-2 rounded-lg bg-amber-50/70 border border-amber-200/70 cursor-pointer text-xs sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={includePooja}
+                    onChange={(e) => setIncludePooja(e.target.checked)}
+                    className="mt-0.5 rounded text-primary"
+                  />
+                  <span>
+                    <strong className="text-gray-800">Pooja / Mandir Unit</strong>{" "}
+                    <span className="text-amber-800 font-semibold">(+₹{QUALITY_RATES[quality].poojaAddon.toLocaleString()} base)</span>
+                    <span className="block text-[10px] text-gray-500">Carved/CNC jaali backdrop, drawer storage &amp; warm spotlight</span>
+                  </span>
+                </label>
               </div>
             </div>
           </form>
@@ -148,8 +322,11 @@ const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
         {totalCost > 0 ? (
           <Card title="Interior Budget Estimate" className="border-primary/20 shadow-glow relative">
             <div className="text-center py-6">
-                <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-1">Estimated Budget</p>
+                <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-1">
+                  Estimated Budget ({includeGst ? "Incl. 18% GST" : "Excl. GST"})
+                </p>
                 <h2 className="text-4xl font-extrabold text-secondary tracking-tight">{formatCurrency(totalCost)}</h2>
+                <p className="text-xs text-gray-500 mt-1">{calc.cityLabel}</p>
             </div>
 
             <div className="space-y-6">
@@ -173,22 +350,33 @@ const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {Object.entries(INTERIOR_BREAKDOWN).map(([component, percentage]) => {
-                        const cost = (totalCost * percentage) / 100;
-                        return (
-                          <tr key={component}>
-                            <td className="px-4 py-3 font-medium">{component}</td>
-                            <td className="px-4 py-3 text-gray-500">{percentage}%</td>
-                            <td className="px-4 py-3 text-right font-medium">{formatCurrency(cost)}</td>
+                      {calc.rows.map((row) => (
+                        <tr key={row.key}>
+                          <td className="px-4 py-3 font-medium">{row.label}</td>
+                          <td className="px-4 py-3 text-gray-500">{row.pct}%</td>
+                          <td className="px-4 py-3 text-right font-medium">{formatCurrency(row.cost)}</td>
+                        </tr>
+                      ))}
+                      {includeGst && (
+                        <>
+                          <tr className="bg-gray-50/70 font-semibold">
+                            <td className="px-4 py-3">Subtotal (Excl. GST)</td>
+                            <td className="px-4 py-3 text-gray-400">-</td>
+                            <td className="px-4 py-3 text-right">{formatCurrency(calc.subtotal)}</td>
                           </tr>
-                        );
-                      })}
+                          <tr className="bg-amber-50/70 font-semibold text-amber-900">
+                            <td className="px-4 py-3">GST (18%)</td>
+                            <td className="px-4 py-3">-</td>
+                            <td className="px-4 py-3 text-right">{formatCurrency(calc.gstAmount)}</td>
+                          </tr>
+                        </>
+                      )}
                     </tbody>
                   </table>
                 </div>
 
                 <div className="h-64 mt-4">
-                  <Chart data={INTERIOR_BREAKDOWN} colors={CHART_COLORS} />
+                  <Chart data={calc.chartData} colors={CHART_COLORS} />
                 </div>
               </PaywallLock>
 
@@ -224,11 +412,11 @@ const InteriorCalculator: React.FC<InteriorCalculatorProps> = ({ hasPaid }) => {
                   title="Interior Design Cost Estimate"
                   total={formatCurrency(totalCost)}
                   details={[
+                    { label: "City Tier", value: calc.cityLabel },
                     { label: "Built-up Area", value: `${area} sq.ft` },
-                    { label: "Quality Package", value: `${ratePreset.name} (₹${ratePreset.rate}/sq.ft)` },
-                    { label: "Modular Kitchen", value: formatCurrency((totalCost * 30) / 100) },
-                    { label: "Wardrobes", value: formatCurrency((totalCost * 25) / 100) },
-                    { label: "False Ceiling & Lighting", value: formatCurrency((totalCost * 15) / 100) },
+                    { label: "Quality Package", value: `${calc.ratePreset.name} (₹${calc.ratePreset.rate}/sq.ft base)` },
+                    ...calc.rows.map((r) => ({ label: r.label, value: formatCurrency(r.cost) })),
+                    { label: "GST", value: includeGst ? "Included (18%)" : "Excluded" },
                   ]}
                   className="w-full"
                   buttonText="Share Interior Estimate on WhatsApp"
