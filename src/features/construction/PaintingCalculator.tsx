@@ -8,18 +8,22 @@ import { Input } from "../../components/ui/Input";
 import Chart from "../../components/ui/Chart";
 import { formatCurrency } from "../../utils/currency";
 import WhatsAppShareButton from "../../components/ui/WhatsAppShareButton";
+import IndiaLocationGstBar from "../../components/india/IndiaLocationGstBar";
+import { applyIndiaAdjustment, DEFAULT_INDIA_GST_RATE } from "../../data/indiaRates";
 
 const PAINT_TYPES = {
-  distemper: { name: "Distemper (Economy)", rate: 22, desc: "Water-based chalky finish, ideal for rental properties" },
-  emulsion: { name: "Tractor Emulsion (Standard)", rate: 38, desc: "Smooth matte washable finish (Asian Paints / Berger)" },
-  royal: { name: "Royale / Luxury Emulsion", rate: 58, desc: "High-sheen Teflon surface protection with stain washability" },
-  texture: { name: "Designer Texture Paint", rate: 120, desc: "Artistic metallic, stucco, or rustic feature accent wall finish" },
+  distemper: { name: "Distemper (Economy)", rate: 22, desc: "Water-based matte finish (Tractor / Bison / Nerolac)" },
+  emulsion: { name: "Tractor / Classic Emulsion", rate: 38, desc: "Smooth washable finish (Asian Paints / Berger / Dulux)" },
+  royal: { name: "Royale / Luxury Emulsion", rate: 58, desc: "High-sheen Teflon / Silk stain-guard interior finish" },
+  texture: { name: "Designer Texture Paint", rate: 120, desc: "Metallic, stucco, or rustic feature accent wall finish" },
 };
 
 const PROCESS_TYPES = {
   repaint: { name: "Repainting (Touchup Putty + 2 Coats)", factor: 1.0, prepRatio: 0.10, laborRatio: 0.40 },
   fresh: { name: "Fresh Painting (2-Coat Putty + Primer + 2 Coats)", factor: 1.6, prepRatio: 0.25, laborRatio: 0.25 },
 };
+
+const EXTERIOR_RATE_PER_SQFT = 42; // Apex Ultima / WeatherCoat + scaffolding allowance
 
 const CHART_COLORS = ["#c5a059", "#0f2042", "#2563eb", "#10b981"];
 
@@ -32,9 +36,12 @@ const PaintingCalculator: React.FC = () => {
   const [carpetArea, setCarpetArea] = useState("1000");
   const [wallArea, setWallArea] = useState("3000");
   const [includeCeiling, setIncludeCeiling] = useState(true);
+  const [includeExterior, setIncludeExterior] = useState(false);
+  const [exteriorArea, setExteriorArea] = useState("1200");
+  const [cityKey, setCityKey] = useState("national");
+  const [includeGst, setIncludeGst] = useState(false);
   const [paintType, setPaintType] = useState<keyof typeof PAINT_TYPES>("emulsion");
   const [process, setProcess] = useState<keyof typeof PROCESS_TYPES>("fresh");
-  const [totalCost, setTotalCost] = useState(0);
 
   // Auto-calculate wall area from carpet area
   useEffect(() => {
@@ -46,21 +53,8 @@ const PaintingCalculator: React.FC = () => {
     }
   }, [carpetArea, includeCeiling]);
 
-  // Initial calculation on mount if carpet area exists
-  useEffect(() => {
-    const parsedArea = parseFloat(wallArea) || 0;
-    if (parsedArea > 0 && totalCost === 0) {
-      const cost = parsedArea * PAINT_TYPES[paintType].rate * PROCESS_TYPES[process].factor;
-      setTotalCost(cost);
-    }
-  }, [wallArea, paintType, process]);
-
   const calculateCost = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const parsedArea = parseFloat(wallArea) || 0;
-    const cost = parsedArea * PAINT_TYPES[paintType].rate * PROCESS_TYPES[process].factor;
-    setTotalCost(cost);
-
     if (resultsRef.current) {
       setTimeout(() => {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -69,33 +63,69 @@ const PaintingCalculator: React.FC = () => {
   };
 
   const breakdown = useMemo(() => {
-    if (totalCost <= 0) return null;
+    const area = parseFloat(wallArea) || 0;
+    if (area <= 0) return null;
+
     const proc = PROCESS_TYPES[process];
     const isFresh = process === "fresh";
+    const baseTotal = area * PAINT_TYPES[paintType].rate * proc.factor;
 
-    const paintCost = Math.round(totalCost * 0.45);
-    const prepCost = Math.round(totalCost * proc.prepRatio);
-    const laborCost = Math.round(totalCost * proc.laborRatio);
-    const consumablesCost = Math.max(0, totalCost - paintCost - prepCost - laborCost);
+    const basePaint = baseTotal * 0.45;
+    const basePrep = baseTotal * proc.prepRatio;
+    const baseLabor = baseTotal * proc.laborRatio;
+    const baseConsumables = Math.max(0, baseTotal - basePaint - basePrep - baseLabor);
 
-    const area = parseFloat(wallArea) || 0;
+    const extSqft = includeExterior ? Math.max(0, parseFloat(exteriorArea) || 0) : 0;
+    const baseExtMat = extSqft * EXTERIOR_RATE_PER_SQFT * 0.65;
+    const baseExtLab = extSqft * EXTERIOR_RATE_PER_SQFT * 0.35;
+
+    const adj = applyIndiaAdjustment({
+      materialCost: basePaint + basePrep + baseConsumables + baseExtMat,
+      laborCost: baseLabor + baseExtLab,
+      cityKey,
+      includeGst,
+      gstRate: DEFAULT_INDIA_GST_RATE,
+    });
+
+    const mFactor = adj.city.materialFactor;
+    const lFactor = adj.city.laborFactor;
+
+    const paintCost = Math.round(basePaint * mFactor);
+    const prepCost = Math.round(basePrep * mFactor);
+    const laborCost = Math.round(baseLabor * lFactor);
+    const consumablesCost = Math.round(baseConsumables * mFactor);
+    const exteriorCost = Math.round(baseExtMat * mFactor + baseExtLab * lFactor);
+    const subtotal = paintCost + prepCost + laborCost + consumablesCost + exteriorCost;
+    const gstAmount = includeGst ? Math.round(subtotal * DEFAULT_INDIA_GST_RATE) : 0;
+    const grandTotal = subtotal + gstAmount;
+
     // 1 Liter emulsion covers approx 65 sq.ft (2 coats)
     const paintLiters = Math.ceil(area / 65);
     // 1 Liter primer covers approx 120 sq.ft
     const primerLiters = Math.ceil(area / 120);
     // 1 Kg wall putty covers approx 14 sq.ft (2 coats)
     const puttyKg = isFresh ? Math.ceil(area / 14) : Math.ceil(area / 35);
+    const exteriorLiters = extSqft > 0 ? Math.ceil(extSqft / 60) : 0;
 
     return {
+      cityLabel: adj.city.label,
       paintCost,
       prepCost,
       laborCost,
       consumablesCost,
+      exteriorCost,
+      extSqft,
+      exteriorLiters,
+      subtotal,
+      gstAmount,
+      grandTotal,
       paintLiters,
       primerLiters,
       puttyKg,
     };
-  }, [totalCost, process, wallArea]);
+  }, [wallArea, paintType, process, includeExterior, exteriorArea, cityKey, includeGst]);
+
+  const totalCost = breakdown?.grandTotal || 0;
 
   const chartData: Record<string, number> = useMemo(() => {
     if (!breakdown) return {} as Record<string, number>;
@@ -103,6 +133,7 @@ const PaintingCalculator: React.FC = () => {
       "Paint & Finishes": breakdown.paintCost,
       "Putty & Primer": breakdown.prepCost,
       "Painter Labor": breakdown.laborCost,
+      ...(breakdown.exteriorCost > 0 ? { "Exterior Weathercoat": breakdown.exteriorCost } : {}),
       "Tools & Consumables": breakdown.consumablesCost,
     };
   }, [breakdown]);
@@ -113,25 +144,42 @@ const PaintingCalculator: React.FC = () => {
       wallArea,
       paintType,
       process,
-      includeCeiling
+      includeCeiling,
+      includeExterior,
+      exteriorArea,
+      cityKey,
+      includeGst,
     }, totalCost);
   };
 
   const handleDownloadPDF = () => {
     if (!breakdown) return;
-    const rows = [
-      ["Top Coat Paint Material", "45% of total", `${breakdown.paintLiters} Liters`, formatCurrency(breakdown.paintCost)],
-      ["Wall Putty & Primer Prep", `${process === "fresh" ? "25%" : "10%"} of total`, `${breakdown.puttyKg} kg putty, ${breakdown.primerLiters} L primer`, formatCurrency(breakdown.prepCost)],
-      ["Master Painter & Labor", `${process === "fresh" ? "25%" : "40%"} of total`, "Skilled rollering & masking", formatCurrency(breakdown.laborCost)],
+    const rows: (string | number)[][] = [
+      ["Top Coat Paint Material", "45% interior alloc.", `${breakdown.paintLiters} Liters`, formatCurrency(breakdown.paintCost)],
+      ["Wall Putty & Primer Prep", `${process === "fresh" ? "25%" : "10%"} interior alloc.`, `${breakdown.puttyKg} kg putty, ${breakdown.primerLiters} L primer`, formatCurrency(breakdown.prepCost)],
+      ["Master Painter & Labor", `${process === "fresh" ? "25%" : "40%"} interior alloc.`, "Skilled rollering & masking", formatCurrency(breakdown.laborCost)],
       ["Consumables & Sundries", "Sundry allowance", "Rollers, sandpaper, masking tape", formatCurrency(breakdown.consumablesCost)],
+    ];
+    if (breakdown.exteriorCost > 0) {
+      rows.push(["Exterior Weathercoat", "Apex Ultima / WeatherCoat", `${breakdown.extSqft} sqft (~${breakdown.exteriorLiters} L)`, formatCurrency(breakdown.exteriorCost)]);
+    }
+    if (includeGst) {
+      rows.push(["Subtotal (Excl. GST)", "Before taxes", "-", formatCurrency(breakdown.subtotal)]);
+      rows.push(["GST (18%)", "Indicative tax", "-", formatCurrency(breakdown.gstAmount)]);
+    }
+    const specs = [
+      `City / Market Tier: ${breakdown.cityLabel} | GST: ${includeGst ? "Included (18%)" : "Excluded"}`,
+      `Finish: ${PAINT_TYPES[paintType].name} | Process: ${PROCESS_TYPES[process].name}`,
+      `Interior Area: ${wallArea} sq.ft${breakdown.extSqft > 0 ? ` | Exterior Area: ${breakdown.extSqft} sq.ft` : ""}`,
     ];
 
     downloadSpreadsheetPDF(
       `Painting-Estimate-${carpetArea}sqft`, 
       ['Scope of Work', 'Allocation', 'Material Takeoff', 'Estimated Cost'], 
       rows, 
-      'TOTAL PAINTING BUDGET', 
-      formatCurrency(totalCost)
+      includeGst ? 'TOTAL BUDGET (INCL. GST)' : 'TOTAL BUDGET (EXCL. GST)', 
+      formatCurrency(totalCost),
+      specs
     );
   };
 
@@ -141,6 +189,12 @@ const PaintingCalculator: React.FC = () => {
       <section>
         <Card title="House Painting Cost Estimator">
           <form onSubmit={calculateCost} className="space-y-5">
+            <IndiaLocationGstBar
+              cityKey={cityKey}
+              onCityChange={setCityKey}
+              includeGst={includeGst}
+              onGstChange={setIncludeGst}
+            />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input 
                 label="Carpet Area (sq.ft)" 
@@ -158,7 +212,7 @@ const PaintingCalculator: React.FC = () => {
               />
             </div>
             
-            <div className="p-3.5 bg-gray-50 dark:bg-zinc-800/50 rounded-xl border border-gray-200 dark:border-zinc-800">
+            <div className="p-3.5 bg-gray-50 dark:bg-zinc-800/50 rounded-xl border border-gray-200 dark:border-zinc-800 space-y-3">
               <label className="flex items-center cursor-pointer">
                 <input 
                   type="checkbox" 
@@ -170,6 +224,29 @@ const PaintingCalculator: React.FC = () => {
                   Include Ceiling in Surface Area Calculation (+100% carpet area)
                 </span>
               </label>
+
+              <label className="flex items-center cursor-pointer pt-2 border-t border-gray-200/70 dark:border-zinc-700/70">
+                <input
+                  type="checkbox"
+                  checked={includeExterior}
+                  onChange={(e) => setIncludeExterior(e.target.checked)}
+                  className="w-4 h-4 text-primary rounded border-gray-300 focus:ring-primary cursor-pointer"
+                />
+                <span className="ml-3 text-gray-800 dark:text-zinc-200 font-semibold text-xs">
+                  Add Exterior Weatherproof Painting (Apex Ultima / WeatherCoat)
+                </span>
+              </label>
+              {includeExterior && (
+                <div className="pl-7">
+                  <Input
+                    label="Exterior Wall Area (sq.ft)"
+                    icon="fas fa-building"
+                    type="number"
+                    value={exteriorArea}
+                    onChange={(e) => setExteriorArea(e.target.value)}
+                  />
+                </div>
+              )}
             </div>
 
             <div>
@@ -239,14 +316,20 @@ const PaintingCalculator: React.FC = () => {
             {/* Total Cost Display */}
             <div className="text-center py-6 bg-gradient-to-b from-[#c5a059]/10 to-transparent rounded-2xl border border-[#c5a059]/20 mb-6">
               <p className="text-gray-500 dark:text-zinc-400 text-xs font-bold uppercase tracking-wider mb-1">
-                Total Estimated Painting Budget
+                Total Estimated Painting Budget ({includeGst ? "Incl. 18% GST" : "Excl. GST"})
               </p>
               <h2 className="text-4xl sm:text-5xl font-black text-secondary dark:text-zinc-100 tracking-tight">
                 {formatCurrency(totalCost)}
               </h2>
               <p className="text-xs text-gray-500 dark:text-zinc-400 mt-2 font-medium">
-                Includes Paint + Wall Putty + Primer + Labor for <strong className="text-gray-800 dark:text-zinc-200">{wallArea} sq.ft</strong>
+                {breakdown.cityLabel} · <strong className="text-gray-800 dark:text-zinc-200">{wallArea} sq.ft</strong> interior
+                {breakdown.extSqft > 0 ? ` + ${breakdown.extSqft} sq.ft exterior` : ""}
               </p>
+              {includeGst && (
+                <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-1 font-semibold">
+                  Subtotal: {formatCurrency(breakdown.subtotal)} + GST (18%): {formatCurrency(breakdown.gstAmount)}
+                </p>
+              )}
             </div>
 
             {/* 📊 INFOGRAPHIC DONUT CHART BREAKDOWN */}
