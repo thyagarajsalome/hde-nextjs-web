@@ -7,9 +7,12 @@ import { useProjectActions } from "../../hooks/useProjectActions";
 import { Card } from "../../components/ui/Card";
 import { formatCurrency } from "../../utils/currency";
 import WhatsAppShareButton from "../../components/ui/WhatsAppShareButton";
+import IndiaLocationGstBar from "../../components/india/IndiaLocationGstBar";
+import { applyIndiaAdjustment, DEFAULT_INDIA_GST_RATE } from "../../data/indiaRates";
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 const POINT_RATES = { light: 700, fan: 800, power: 1300, mcb: 28000 };
+const ADDON_RATES = { inverter: 14000, evCharger: 9500, earthingPit: 12000 };
 
 const QUALITY_OPTIONS = {
   basic:   { name: "Basic (Anchor/Roma/Mylinc)",        factor: 1.0 },
@@ -57,6 +60,11 @@ const ElectricalCalculator: React.FC = () => {
   const [quality,     setQuality]     = useState<keyof typeof QUALITY_OPTIONS>("basic");
   const [acPoints,    setAcPoints]    = useState("2");
   const [geyserPoints,setGeyserPoints]= useState("2");
+  const [includeInverter, setIncludeInverter] = useState(true);
+  const [includeEvCharger, setIncludeEvCharger] = useState(false);
+  const [includeEarthing, setIncludeEarthing] = useState(true);
+  const [cityKey, setCityKey] = useState("national");
+  const [includeGst, setIncludeGst] = useState(false);
   const [activeTab,   setActiveTab]   = useState<"result"|"wiring"|"load"|"safety">("result");
 
   useEffect(() => {
@@ -92,19 +100,66 @@ const ElectricalCalculator: React.FC = () => {
     const option = QUALITY_OPTIONS[quality] || QUALITY_OPTIONS.basic;
     const factor = option.factor;
 
-    const lightCost   = lCount * POINT_RATES.light  * factor;
-    const fanCost     = fCount * POINT_RATES.fan    * factor;
-    const powerCost   = pCount * POINT_RATES.power  * factor;
-    const acCost      = aCount * POINT_RATES.power  * 1.5 * factor;  // dedicated circuit premium
-    const geyserCost  = gCount * POINT_RATES.power  * 1.3 * factor;
-    const boardCost   = POINT_RATES.mcb * Math.min(factor, 2);
-    const total       = lightCost + fanCost + powerCost + acCost + geyserCost + boardCost;
+    const baseLight   = lCount * POINT_RATES.light  * factor;
+    const baseFan     = fCount * POINT_RATES.fan    * factor;
+    const basePower   = pCount * POINT_RATES.power  * factor;
+    const baseAc      = aCount * POINT_RATES.power  * 1.5 * factor;  // dedicated circuit premium
+    const baseGeyser  = gCount * POINT_RATES.power  * 1.3 * factor;
+    const baseBoard   = POINT_RATES.mcb * Math.min(factor, 2);
+    const baseInverter = includeInverter ? ADDON_RATES.inverter : 0;
+    const baseEv       = includeEvCharger ? ADDON_RATES.evCharger : 0;
+    const baseEarthing = includeEarthing ? ADDON_RATES.earthingPit : 0;
 
-    return { lightCost, fanCost, powerCost, acCost, geyserCost, boardCost, total, lCount, fCount, pCount, aCount, gCount };
-  }, [lightPoints, fanPoints, powerPoints, acPoints, geyserPoints, quality]);
+    const rawSubtotal = baseLight + baseFan + basePower + baseAc + baseGeyser + baseBoard + baseInverter + baseEv + baseEarthing;
+    // Standard Indian concealed wiring split: ~72% material (wire/conduit/switches/MCB) + ~28% electrician labor
+    const adj = applyIndiaAdjustment({
+      materialCost: rawSubtotal * 0.72,
+      laborCost: rawSubtotal * 0.28,
+      cityKey,
+      includeGst,
+      gstRate: DEFAULT_INDIA_GST_RATE,
+    });
+    const combinedFactor = rawSubtotal > 0 ? adj.subtotal / rawSubtotal : 1;
+
+    const lightCost    = Math.round(baseLight * combinedFactor);
+    const fanCost      = Math.round(baseFan * combinedFactor);
+    const powerCost    = Math.round(basePower * combinedFactor);
+    const acCost       = Math.round(baseAc * combinedFactor);
+    const geyserCost   = Math.round(baseGeyser * combinedFactor);
+    const boardCost    = Math.round(baseBoard * combinedFactor);
+    const inverterCost = Math.round(baseInverter * combinedFactor);
+    const evCost       = Math.round(baseEv * combinedFactor);
+    const earthingCost = Math.round(baseEarthing * combinedFactor);
+    const subtotal     = lightCost + fanCost + powerCost + acCost + geyserCost + boardCost + inverterCost + evCost + earthingCost;
+    const gstAmount    = includeGst ? Math.round(subtotal * DEFAULT_INDIA_GST_RATE) : 0;
+    const total        = subtotal + gstAmount;
+
+    return {
+      cityLabel: adj.city.label,
+      lightCost,
+      fanCost,
+      powerCost,
+      acCost,
+      geyserCost,
+      boardCost,
+      inverterCost,
+      evCost,
+      earthingCost,
+      materialPart: adj.materialAdjusted,
+      laborPart: adj.laborAdjusted,
+      subtotal,
+      gstAmount,
+      total,
+      lCount,
+      fCount,
+      pCount,
+      aCount,
+      gCount,
+    };
+  }, [lightPoints, fanPoints, powerPoints, acPoints, geyserPoints, quality, includeInverter, includeEvCharger, includeEarthing, cityKey, includeGst]);
 
   const handleSave = () => {
-    if (calc.total > 0) saveProject({ lightPoints, fanPoints, powerPoints, acPoints, geyserPoints, quality, breakdown: calc }, calc.total);
+    if (calc.total > 0) saveProject({ lightPoints, fanPoints, powerPoints, acPoints, geyserPoints, quality, includeInverter, includeEvCharger, includeEarthing, cityKey, includeGst, breakdown: calc }, calc.total);
   };
 
   const handleDownloadPDF = () => {
@@ -114,9 +169,20 @@ const ElectricalCalculator: React.FC = () => {
       ["Power Sockets (15A)",      `${calc.pCount} pts`, formatCurrency(calc.powerCost)],
       ["AC Dedicated Circuits",    `${calc.aCount} pts`, formatCurrency(calc.acCost)],
       ["Geyser Circuits",          `${calc.gCount} pts`, formatCurrency(calc.geyserCost)],
-      ["Distribution Board & MCBs","Lump sum",           formatCurrency(calc.boardCost)],
+      ["Distribution Board & MCBs","1 set (ISI)",        formatCurrency(calc.boardCost)],
     ];
-    downloadSpreadsheetPDF(`Electrical-Estimate`, ["Component","Quantity","Cost"], rows, "TOTAL ESTIMATE", formatCurrency(calc.total));
+    if (calc.inverterCost > 0) rows.push(["Inverter / UPS Backup Wiring", "Dedicated phase/neutral", formatCurrency(calc.inverterCost)]);
+    if (calc.evCost > 0) rows.push(["EV Charger Point (20A/32A)", "4-6 sqmm + RCCB/MCB", formatCurrency(calc.evCost)]);
+    if (calc.earthingCost > 0) rows.push(["Earthing Pit (IS 3043)", "Copper/GI plate earthing", formatCurrency(calc.earthingCost)]);
+    if (includeGst) {
+      rows.push(["Subtotal (Excl. GST)", "Before tax", formatCurrency(calc.subtotal)]);
+      rows.push(["GST (18%)", "Indicative tax", formatCurrency(calc.gstAmount)]);
+    }
+    const specs = [
+      `City / Market Tier: ${calc.cityLabel} | GST: ${includeGst ? "Included (18%)" : "Excluded"}`,
+      `Brand Tier: ${QUALITY_OPTIONS[quality].name}`,
+    ];
+    downloadSpreadsheetPDF(`Electrical-Estimate`, ["Component","Quantity / Spec","Cost"], rows, includeGst ? "TOTAL ESTIMATE (INCL. GST)" : "TOTAL ESTIMATE (EXCL. GST)", formatCurrency(calc.total), specs);
   };
 
   const fields = [
@@ -133,6 +199,14 @@ const ElectricalCalculator: React.FC = () => {
       {/* ── Left ── */}
       <div className="space-y-5">
         <Card title="⚡ Electrical Point Estimator">
+          <div className="mb-4">
+            <IndiaLocationGstBar
+              cityKey={cityKey}
+              onCityChange={setCityKey}
+              includeGst={includeGst}
+              onGstChange={setIncludeGst}
+            />
+          </div>
           <div className="grid grid-cols-1 gap-4">
             {fields.map((f, i) => (
               <div key={i} className="flex items-center gap-3">
@@ -160,6 +234,25 @@ const ElectricalCalculator: React.FC = () => {
                 </label>
               ))}
             </div>
+          </div>
+
+          {/* India-specific Add-Ons */}
+          <div className="mt-5 pt-4 border-t border-gray-100 space-y-2.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-600">
+              Essential Indian Home Add-Ons
+            </label>
+            <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+              <input type="checkbox" checked={includeInverter} onChange={(e) => setIncludeInverter(e.target.checked)} className="mt-0.5 rounded text-primary" />
+              <span><strong>Inverter / UPS Backup Wiring</strong> (+₹14,000 base; wiring only)</span>
+            </label>
+            <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+              <input type="checkbox" checked={includeEvCharger} onChange={(e) => setIncludeEvCharger(e.target.checked)} className="mt-0.5 rounded text-primary" />
+              <span><strong>EV Charger Dedicated Circuit</strong> (+₹9,500 base; 4–6 sqmm + RCCB)</span>
+            </label>
+            <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+              <input type="checkbox" checked={includeEarthing} onChange={(e) => setIncludeEarthing(e.target.checked)} className="mt-0.5 rounded text-primary" />
+              <span><strong>Copper / GI Earthing Pit (IS 3043)</strong> (+₹12,000 base)</span>
+            </label>
           </div>
         </Card>
 
@@ -197,8 +290,11 @@ const ElectricalCalculator: React.FC = () => {
             {activeTab === "result" && (
           <Card title="Electrical Estimate" className="border-primary/20">
                 <div className="text-center py-4 bg-gray-50 rounded-xl mb-5">
-                  <p className="text-xs font-bold text-gray-400 uppercase">Total Electrical Estimate</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase">
+                    Total Electrical Estimate ({includeGst ? "Incl. 18% GST" : "Excl. GST"})
+                  </p>
                   <h2 className="text-4xl font-extrabold text-secondary">{formatCurrency(calc.total)}</h2>
+                  <p className="text-xs text-gray-500 mt-1">{calc.cityLabel}</p>
                 </div>
                 <div className="overflow-x-auto rounded-xl border border-gray-100 mb-5">
                   <table className="w-full text-sm min-w-0">
@@ -217,14 +313,31 @@ const ElectricalCalculator: React.FC = () => {
                         { label: "AC Circuits",         qty: `${calc.aCount} pts`, cost: calc.acCost    },
                         { label: "Geyser Circuits",     qty: `${calc.gCount} pts`, cost: calc.geyserCost},
                         { label: "Distribution Board",  qty: "1 set",              cost: calc.boardCost  },
+                        ...(calc.inverterCost > 0 ? [{ label: "Inverter / UPS Wiring", qty: "1 set", cost: calc.inverterCost }] : []),
+                        ...(calc.evCost > 0 ? [{ label: "EV Charger Circuit", qty: "1 set", cost: calc.evCost }] : []),
+                        ...(calc.earthingCost > 0 ? [{ label: "Earthing Pit (IS 3043)", qty: "1 pit", cost: calc.earthingCost }] : []),
                       ].map((r, i) => (
                         <tr key={i}><td className="px-4 py-2">{r.label}</td><td className="px-4 py-2 text-center text-gray-500">{r.qty}</td><td className="px-4 py-2 text-right font-semibold">{formatCurrency(r.cost)}</td></tr>
                       ))}
+                      {includeGst && (
+                        <>
+                          <tr className="bg-gray-50/70 font-semibold">
+                            <td className="px-4 py-2">Subtotal (Excl. GST)</td>
+                            <td className="px-4 py-2 text-center text-gray-400">-</td>
+                            <td className="px-4 py-2 text-right">{formatCurrency(calc.subtotal)}</td>
+                          </tr>
+                          <tr className="bg-amber-50/70 font-semibold text-amber-900">
+                            <td className="px-4 py-2">GST (18%)</td>
+                            <td className="px-4 py-2 text-center">-</td>
+                            <td className="px-4 py-2 text-right">{formatCurrency(calc.gstAmount)}</td>
+                          </tr>
+                        </>
+                      )}
                     </tbody>
                   </table>
                 </div>
                 <div className="h-52 mb-5">
-                  <Chart data={{ "Wiring & Conduit": calc.total * 0.35, "Switches & Sockets": calc.total * 0.30, "Labor": calc.total * 0.25, "DB / MCBs": calc.total * 0.10 }} colors={CHART_COLORS} />
+                  <Chart data={{ "Wiring & Conduit": calc.subtotal * 0.35, "Switches & Sockets": calc.subtotal * 0.27, "Labor": calc.laborPart, "DB / Earthing": calc.subtotal * 0.10 }} colors={CHART_COLORS} />
                 </div>
                 <div className="p-3 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-600 dark:text-zinc-400 mb-4">
                   <i className="fas fa-info-circle mr-1 text-primary"></i> Estimate covers wiring, conduits, switches, sockets, MCBs and labor. Does not include light fixtures, fans, ACs or heavy appliances.
