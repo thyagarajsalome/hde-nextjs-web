@@ -8,6 +8,8 @@ import { Input } from "../../components/ui/Input";
 import Chart from "../../components/ui/Chart";
 import PaywallLock from "../../components/ui/PaywallLock";
 import ProCalculatorGate from "../../components/ui/ProCalculatorGate";
+import IndiaLocationGstBar from "../../components/india/IndiaLocationGstBar";
+import { applyIndiaAdjustment, DEFAULT_INDIA_GST_RATE } from "../../data/indiaRates";
 import { formatCurrency } from "../../utils/currency";
 import WhatsAppShareButton from "../../components/ui/WhatsAppShareButton";
 
@@ -49,6 +51,8 @@ const FlooringCalculator: React.FC = () => {
   const [area,           setArea]           = useState("");
   const [flooringType,   setFlooringType]   = useState<keyof typeof FLOORING_TYPES>("vitrified");
   const [includeSkirting,setIncludeSkirting]= useState(true);
+  const [cityKey,        setCityKey]        = useState("national");
+  const [includeGst,     setIncludeGst]     = useState(false);
   const [activeInfo,     setActiveInfo]     = useState<"specs"|"pattern"|"rooms">("specs");
 
   useEffect(() => {
@@ -75,31 +79,73 @@ const FlooringCalculator: React.FC = () => {
 
   const breakdown = useMemo(() => {
     if (parsedArea <= 0) return null;
-    const materialArea  = parsedArea * (1 + ft.wastage);
-    const materialCost  = materialArea * ft.rate;
-    const laborCost     = parsedArea * ft.labor;
-    const skirtingLen   = includeSkirting ? Math.sqrt(parsedArea) * 4 : 0;
-    const skirtingCost  = includeSkirting ? skirtingLen * (ft.rate * 0.8 + 20) : 0;
-    const suppliesCost  = parsedArea * 28;   // cement, sand, grout
-    const polishingCost = (flooringType === "marble" || flooringType === "granite") ? parsedArea * 25 : 0;
-    const total         = materialCost + laborCost + skirtingCost + suppliesCost + polishingCost;
-    return { material: materialCost, labor: laborCost, skirting: skirtingCost, supplies: suppliesCost, polishing: polishingCost, skirtingLen: Math.round(skirtingLen), wastageArea: Math.round(materialArea - parsedArea), totalCost: total };
-  }, [parsedArea, flooringType, includeSkirting, ft]);
+    const materialArea      = parsedArea * (1 + ft.wastage);
+    const baseMaterial      = materialArea * ft.rate;
+    const baseLabor         = parsedArea * ft.labor;
+    const skirtingLen       = includeSkirting ? Math.sqrt(parsedArea) * 4 : 0;
+    const baseSkirtingMat   = includeSkirting ? skirtingLen * (ft.rate * 0.8) : 0;
+    const baseSkirtingLab   = includeSkirting ? skirtingLen * 20 : 0;
+    const baseSupplies      = parsedArea * 28;   // cement, sand, grout
+    const basePolishing     = (flooringType === "marble" || flooringType === "granite") ? parsedArea * 25 : 0;
+
+    const adj = applyIndiaAdjustment({
+      materialCost: baseMaterial + baseSkirtingMat + baseSupplies,
+      laborCost: baseLabor + baseSkirtingLab + basePolishing,
+      cityKey,
+      includeGst,
+      gstRate: DEFAULT_INDIA_GST_RATE,
+    });
+
+    const mFactor = adj.city.materialFactor;
+    const lFactor = adj.city.laborFactor;
+    const materialCost  = Math.round(baseMaterial * mFactor);
+    const laborCost     = Math.round(baseLabor * lFactor);
+    const skirtingCost  = Math.round(baseSkirtingMat * mFactor + baseSkirtingLab * lFactor);
+    const suppliesCost  = Math.round(baseSupplies * mFactor);
+    const polishingCost = Math.round(basePolishing * lFactor);
+    const tileBoxes     = (flooringType === "vitrified" || flooringType === "gvt") ? Math.ceil(materialArea / 16) : 0;
+    const subtotal      = materialCost + laborCost + skirtingCost + suppliesCost + polishingCost;
+    const gstAmount     = includeGst ? Math.round(subtotal * DEFAULT_INDIA_GST_RATE) : 0;
+
+    return {
+      cityLabel: adj.city.label,
+      material: materialCost,
+      labor: laborCost,
+      skirting: skirtingCost,
+      supplies: suppliesCost,
+      polishing: polishingCost,
+      tileBoxes,
+      subtotal,
+      gstAmount,
+      skirtingLen: Math.round(skirtingLen),
+      wastageArea: Math.round(materialArea - parsedArea),
+      laborRateAdjusted: Math.round(ft.labor * lFactor),
+      totalCost: subtotal + gstAmount,
+    };
+  }, [parsedArea, flooringType, includeSkirting, ft, cityKey, includeGst]);
 
   const handleSave = () => {
-    if (breakdown) saveProject({ area, flooringType, includeSkirting, breakdown }, breakdown.totalCost);
+    if (breakdown) saveProject({ area, flooringType, includeSkirting, cityKey, includeGst, breakdown }, breakdown.totalCost);
   };
 
   const handleDownloadPDF = () => {
     if (!breakdown) return;
     const rows: [string,string,string][] = [
-      ["Material",  `${Math.round(parsedArea * (1 + ft.wastage))} sqft (incl. ${breakdown.wastageArea} sqft wastage)`, formatCurrency(breakdown.material)],
-      ["Labor",     "Installation charges",       formatCurrency(breakdown.labor)],
+      ["Material",  `${Math.round(parsedArea * (1 + ft.wastage))} sqft (incl. ${breakdown.wastageArea} sqft wastage${breakdown.tileBoxes > 0 ? `, ~${breakdown.tileBoxes} boxes` : ""})`, formatCurrency(breakdown.material)],
+      ["Labor",     `Installation charges (Rs. ${breakdown.laborRateAdjusted}/sqft)`,       formatCurrency(breakdown.labor)],
       ["Supplies",  "Cement, Sand, Grout, Spacers",formatCurrency(breakdown.supplies)],
     ];
     if (breakdown.skirting > 0)  rows.push(["Skirting",  `${breakdown.skirtingLen} R.ft`, formatCurrency(breakdown.skirting)]);
     if (breakdown.polishing > 0) rows.push(["Grinding & Polishing", `${parsedArea} sqft`, formatCurrency(breakdown.polishing)]);
-    downloadSpreadsheetPDF(`Flooring-Estimate-${area}sqft`, ["Component","Details","Cost"], rows, "TOTAL ESTIMATE", formatCurrency(breakdown.totalCost));
+    if (includeGst) {
+      rows.push(["Subtotal (Excl. GST)", "Before taxes", formatCurrency(breakdown.subtotal)]);
+      rows.push(["GST (18%)", "Indicative goods/contract GST", formatCurrency(breakdown.gstAmount)]);
+    }
+    const specs = [
+      `City / Market Tier: ${breakdown.cityLabel} | GST: ${includeGst ? "Included (18%)" : "Excluded"}`,
+      `Material: ${ft.name} | Area: ${parsedArea} sq.ft`,
+    ];
+    downloadSpreadsheetPDF(`Flooring-Estimate-${area}sqft`, ["Component","Details","Cost"], rows, includeGst ? "TOTAL ESTIMATE (INCL. GST)" : "TOTAL ESTIMATE (EXCL. GST)", formatCurrency(breakdown.totalCost), specs);
   };
 
   if (!isUserPaid) {
@@ -113,6 +159,12 @@ const FlooringCalculator: React.FC = () => {
       <div className="space-y-5">
         <Card title="Flooring Details">
           <form onSubmit={e => e.preventDefault()} className="space-y-5">
+            <IndiaLocationGstBar
+              cityKey={cityKey}
+              onCityChange={setCityKey}
+              includeGst={includeGst}
+              onGstChange={setIncludeGst}
+            />
             <Input label="Carpet Area (sq. ft.)" icon="fas fa-ruler-combined" type="number" placeholder="e.g., 800" value={area} onChange={e => setArea(e.target.value)} />
 
             {/* Flooring type grid */}
@@ -226,9 +278,13 @@ const FlooringCalculator: React.FC = () => {
         {breakdown && breakdown.totalCost > 0 ? (
           <Card title="Flooring Cost Estimate" className="border-primary/20 shadow-glow">
             <div className="text-center py-4 bg-gray-50 rounded-xl mb-5">
-              <p className="text-xs font-bold text-gray-400 uppercase mb-1">Total Estimate</p>
+              <p className="text-xs font-bold text-gray-400 uppercase mb-1">
+                Total Estimate ({includeGst ? "Incl. 18% GST" : "Excl. GST"})
+              </p>
               <h2 className="text-4xl font-extrabold text-secondary">{formatCurrency(breakdown.totalCost)}</h2>
-              <p className="text-xs text-gray-400 mt-1">for {parsedArea} sq.ft — {ft.name}</p>
+              <p className="text-xs text-gray-400 mt-1">
+                for {parsedArea} sq.ft — {ft.name} · {breakdown.cityLabel}
+              </p>
             </div>
 
             <PaywallLock
@@ -253,12 +309,14 @@ const FlooringCalculator: React.FC = () => {
                   <tbody className="divide-y divide-gray-100">
                     <tr>
                       <td className="px-4 py-3 font-medium">Material</td>
-                      <td className="px-4 py-3 text-gray-400 text-xs text-right hidden sm:table-cell">+{breakdown.wastageArea} sqft wastage</td>
+                      <td className="px-4 py-3 text-gray-400 text-xs text-right hidden sm:table-cell">
+                        +{breakdown.wastageArea} sqft wastage{breakdown.tileBoxes > 0 ? ` (~${breakdown.tileBoxes} boxes)` : ""}
+                      </td>
                       <td className="px-4 py-3 text-right font-bold">{formatCurrency(breakdown.material)}</td>
                     </tr>
                     <tr>
                       <td className="px-4 py-3 font-medium">Labor</td>
-                      <td className="px-4 py-3 text-gray-400 text-xs text-right hidden sm:table-cell">₹{ft.labor}/sqft</td>
+                      <td className="px-4 py-3 text-gray-400 text-xs text-right hidden sm:table-cell">₹{breakdown.laborRateAdjusted}/sqft</td>
                       <td className="px-4 py-3 text-right">{formatCurrency(breakdown.labor)}</td>
                     </tr>
                     <tr>
@@ -279,6 +337,20 @@ const FlooringCalculator: React.FC = () => {
                         <td className="px-4 py-3 text-gray-400 text-xs text-right hidden sm:table-cell">Initial polish</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(breakdown.polishing)}</td>
                       </tr>
+                    )}
+                    {includeGst && (
+                      <>
+                        <tr className="bg-gray-50/70">
+                          <td className="px-4 py-2.5 font-semibold text-gray-700">Subtotal (Excl. GST)</td>
+                          <td className="px-4 py-2.5 text-gray-400 text-xs text-right hidden sm:table-cell">Before tax</td>
+                          <td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(breakdown.subtotal)}</td>
+                        </tr>
+                        <tr className="bg-amber-50/70">
+                          <td className="px-4 py-2.5 font-semibold text-amber-900">GST (18%)</td>
+                          <td className="px-4 py-2.5 text-amber-700 text-xs text-right hidden sm:table-cell">Indicative tax</td>
+                          <td className="px-4 py-2.5 text-right font-semibold text-amber-900">{formatCurrency(breakdown.gstAmount)}</td>
+                        </tr>
+                      </>
                     )}
                   </tbody>
                 </table>
