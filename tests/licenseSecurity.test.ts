@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import { generateKeyPairSync, createSign } from "crypto";
 import {
   checkLicenseRateLimit,
@@ -130,5 +132,27 @@ describe("License API & Telemetry Security Guards", () => {
     expect(summary.excludedAdminOrTest).toBe(2);
     expect(summary.expiredLicenses).toBe(1);
     expect(summary.byEdition).toEqual({ INDIA: 1, USA: 1, GLOBAL_PRO: 1 });
+  });
+
+  it("enforces server-side license provisioning and removes client-side insert/transient keys", () => {
+    const verifyFnSrc = fs.readFileSync(
+      path.resolve(__dirname, "../supabase/functions/verify-payment/index.ts"),
+      "utf-8"
+    );
+    const migrationSrc = fs.readFileSync(
+      path.resolve(__dirname, "../supabase/migrations/20261229_lock_down_licenses_insert.sql"),
+      "utf-8"
+    );
+    const licenseServiceSrc = fs.readFileSync(
+      path.resolve(__dirname, "../src/services/licenseService.ts"),
+      "utf-8"
+    );
+
+    expect(verifyFnSrc).toContain("timingSafeEqualHex");
+    expect(verifyFnSrc).toContain("crypto.getRandomValues");
+    expect(verifyFnSrc).toContain(".from('licenses')");
+    expect(migrationSrc).toContain('drop policy if exists "Users can claim own license"');
+    expect(licenseServiceSrc).not.toContain("transient-");
+    expect(licenseServiceSrc).not.toContain(".insert(");
   });
 });

@@ -13,7 +13,6 @@ import {
   DEFAULT_RELEASES,
   getLatestReleases, 
   getUserLicense, 
-  claimOrCreateLicense 
 } from "@/services/licenseService";
 import CadTutorialGallery from "@/components/cad/CadTutorialGallery";
 import { trackEvent } from "@/lib/analytics";
@@ -274,9 +273,13 @@ export default function DownloadPage() {
           });
           if (result?.status === 'success') {
             trackEvent("cad_checkout_completed", { planId, billing: cadBilling, currency });
-            const claimed = await claimOrCreateLicense(user.id, user.email || '', region || 'IN', 'pro');
-            if (claimed) setLicense(claimed);
-            showToast("HDE Studio CAD Pro Activated Successfully!", "success");
+            const verifiedLicense = result.license || (await getUserLicense(user.id));
+            if (verifiedLicense) {
+              setLicense(verifiedLicense);
+              showToast("HDE Studio CAD Pro Activated Successfully!", "success");
+            } else {
+              showToast("Payment verified! Refresh this page in a moment if your key does not appear yet.", "info");
+            }
           } else {
             showToast("Payment verification failed. Please contact support.", "error");
           }

@@ -148,71 +148,16 @@ export async function getUserLicense(userId: string): Promise<DesktopLicense | n
 }
 
 /**
- * Claim or automatically create a desktop license for the logged-in user
+ * Read-only lookup for an active desktop license provisioned server-side
+ * by the verify-payment Edge Function after Razorpay HMAC verification.
+ * Client-side INSERT and transient fake keys were removed for security.
  */
 export async function claimOrCreateLicense(
   userId: string,
-  email: string,
-  regionCode: string = 'IN',
-  planTier: string = 'free'
+  _email?: string,
+  _regionCode: string = 'IN',
+  _planTier: string = 'free'
 ): Promise<DesktopLicense | null> {
-  if (!userId || !email) return null;
-
-  // Check if license already exists
-  const existing = await getUserLicense(userId);
-  if (existing) return existing;
-
-  // Determine license edition based on user's web tier and region
-  let edition: 'INDIA' | 'USA' | 'GLOBAL_PRO' = 'GLOBAL_PRO';
-  let planName = 'All-Access Global Pro Edition';
-
-  if (planTier === 'pro') {
-    edition = 'GLOBAL_PRO';
-    planName = 'All-Access Global Pro Edition (India + USA)';
-  } else if (regionCode === 'US') {
-    edition = 'USA';
-    planName = 'USA & International Edition';
-  } else if (regionCode === 'IN') {
-    edition = 'INDIA';
-    planName = 'India Standard Edition';
-  }
-
-  const key = generateLicenseKey(edition);
-
-  try {
-    const { data, error } = await supabase
-      .from('licenses')
-      .insert({
-        user_id: userId,
-        customer_email: email.trim().toLowerCase(),
-        license_key: key,
-        edition,
-        plan_name: planName,
-        status: 'active',
-        max_devices: 1,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      console.warn('Could not insert license to Supabase (table might not exist yet):', error.message);
-      // Return transient license so user is not blocked
-      return {
-        id: 'transient-' + Date.now(),
-        user_id: userId,
-        customer_email: email,
-        license_key: key,
-        edition,
-        plan_name: planName,
-        status: 'active',
-        max_devices: 1,
-        created_at: new Date().toISOString()
-      };
-    }
-
-    return data as DesktopLicense;
-  } catch (err) {
-    console.error('Failed to claim license:', err);
-    return null;
-  }
+  if (!userId) return null;
+  return getUserLicense(userId);
 }
